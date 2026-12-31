@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f7f2">
+  <title>Go Read</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="catalog.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./index.html"><span class="brand-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 6Q7 3 2 4v15q5-1 10 2 5-3 10-2V4q-5-1-10 2v15"/></svg></span> Go Read</a>
+    <nav><a class="top-link" href="#catalog">Подборки</a><button id="saved" aria-pressed="false"><svg width="17" height="20" viewBox="0 0 18 22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 2h14v18l-7-5-7 5Z"/></svg>Избранное</button></nav>
+  </header>
+
+  <main class="layout">
+    <section class="hero" aria-labelledby="headline">
+      <div class="hero-content">
+        <h1 id="headline">Что почитаем?</h1>
+        <p>Ищите книги в Викитеке и Open Library. Скачивайте EPUB или выбирайте издание.</p>
+        <form id="search-form" role="search">
+          <label class="sr-only" for="query">Название или автор</label>
+          <span class="search-icon" aria-hidden="true"></span>
+          <input id="query" name="query" type="search" placeholder="Название или автор" autocomplete="off">
+          <button type="submit">Найти</button>
+        </form>
+        <div class="suggest">Например <button>Чехов</button><button>Белые ночи</button><button>1984</button></div>
+      </div>
+    </section>
+
+    <section id="catalog" aria-labelledby="catalog-title">
+      <div class="catalog-heading">
+        <h2 id="catalog-title">Каталог</h2>
+        <span id="count" role="status"></span>
+      </div>
+      <div id="filters" class="filters" role="group" aria-label="Подборка"></div>
+      <p id="status" role="status" hidden></p>
+      <div id="results" class="results"></div>
+      <button type="button" id="more" hidden>Показать ещё</button>
+      <div id="empty" class="empty" hidden>
+        <h3>Книги не найдены</h3>
+        <p>Попробуйте другое название или сбросьте фильтры.</p>
+        <button id="reset" type="button">К подборкам</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="layout footer"><span>Go Read</span><a href="https://ru.wikisource.org/">Викитека ↗</a></footer>
+  <dialog id="details" aria-labelledby="book-title">
+    <form method="dialog"><button class="close" aria-label="Закрыть">×</button></form>
+    <div id="book-details"></div>
+  </dialog>
+</body>
+</html>
