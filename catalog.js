@@ -96,6 +96,7 @@ let loading = false;
 function pageTitle(book) {
   if (book.poem) return 'poem:' + book.title;
   if (book.gutenberg) return 'pg:' + book.gutenberg;
+  if (book.fadedPage) return 'fp:' + book.fadedPage;
   if (book.work) return 'ol:' + book.work;
   return book.page || book.title + ' (' + book.author.split(' ').at(-1) + ')';
 }
@@ -118,6 +119,7 @@ function fileFormats(book) {
   if (book.poem) return ['FB2', 'HTML'];
   if (book.work) return [];
   if (book.gutenberg) return ['EPUB', 'HTML'];
+  if (book.fadedPage) return ['EPUB', 'HTML', 'PDF'];
   return ['EPUB', 'PDF'];
 }
 
@@ -168,7 +170,24 @@ const orwell = {
   description: 'Уинстон Смит переписывает прошлое по приказу партии. Однажды он начинает вести собственный дневник.'
 };
 const catalogBooks = [
-  ...books, orwell,
+  ...books,
+  { gutenberg: 1342, title: 'Гордость и предубеждение', author: 'Джейн Остин', size: 'Длинные', genre: 'Любовная проза', tags: ['Романы', 'Классика'], cover: 'orchard', shelf: '#eee0de',
+    description: 'Элизабет Беннет и мистер Дарси постепенно пересматривают свои первые впечатления друг о друге.' },
+  { gutenberg: 23077, title: 'Джейн Эйр', author: 'Шарлотта Бронте', size: 'Длинные', genre: 'Любовная проза', tags: ['Романы', 'Психологическая проза', 'Классика'], cover: 'fog', shelf: '#dde5e7',
+    description: 'Молодая гувернантка Джейн Эйр находит работу в Торнфилде, где её ждёт тайна хозяина поместья.' },
+  { gutenberg: 514, title: 'Маленькие женщины', author: 'Луиза Мэй Олкотт', size: 'Длинные', genre: 'Классика', tags: ['Романы'], cover: 'orchard', shelf: '#eee0de',
+    description: 'Четыре сестры Марч растут в Новой Англии и ищут свой путь во время Гражданской войны.' },
+  { gutenberg: 1184, title: 'Граф Монте-Кристо', author: 'Александр Дюма', size: 'Длинные', genre: 'Приключения', tags: ['Романы', 'Историческая проза', 'Классика'], cover: 'sea', shelf: '#d6e2d7',
+    description: 'Эдмон Дантес бежит из заключения и возвращается под чужим именем, чтобы отомстить виновным.' },
+  { gutenberg: 84, title: 'Франкенштейн, или Современный Прометей', author: 'Мэри Шелли', size: 'Длинные', genre: 'Ужасы', tags: ['Романы', 'Научная фантастика', 'Классика'], cover: 'night', shelf: '#d6dae1',
+    description: 'Виктор Франкенштейн оживляет созданное им существо и сталкивается с последствиями своего эксперимента.' },
+  { gutenberg: 98, title: 'Повесть о двух городах', author: 'Чарльз Диккенс', size: 'Длинные', genre: 'Историческая проза', tags: ['Романы', 'Классика'], cover: 'iron', shelf: '#e9d9d4',
+    description: 'Судьбы героев переплетаются в Лондоне и Париже на фоне Французской революции.' },
+  { gutenberg: 155, title: 'Лунный камень', author: 'Уилки Коллинз', size: 'Длинные', genre: 'Детективы', tags: ['Романы', 'Классика'], cover: 'violet', shelf: '#e1dbe7',
+    description: 'Из английского поместья исчезает индийский алмаз. Разные свидетели пытаются восстановить ход событий.' },
+  { fadedPage: '20160545', title: 'О дивный новый мир', author: 'Олдос Хаксли', size: 'Длинные', genre: 'Антиутопии', tags: ['Романы', 'Научная фантастика'], cover: 'sand', shelf: '#ece1d0',
+    description: 'В обществе, где людям заранее определяют их место и привычки, встреча с чужаком ставит под сомнение привычный порядок.' },
+  orwell,
   { page: 'Мы (Замятин)', title: 'Мы', author: 'Евгений Замятин', genre: 'Антиутопии', tags: ['Романы', 'Научная фантастика'], cover: 'violet', shelf: '#e1dbe7',
     description: 'Инженер Д-503 ведёт дневник и постепенно начинает сомневаться в порядке Единого Государства.' },
   { page: 'Республика Южного Креста (Брюсов)', title: 'Республика Южного Креста', author: 'Валерий Брюсов', size: 'Короткие', genre: 'Антиутопии', tags: ['Рассказы'], cover: 'night', shelf: '#d6dae1',
@@ -392,6 +411,20 @@ function showLibraryBook(book, title) {
     details.showModal();
     return;
   }
+  if (book.fadedPage) {
+    const source = 'https://www.fadedpage.com/';
+    for (const format of fileFormats(book)) {
+      const extension = format === 'PDF' ? '-a5.pdf' : '.' + format.toLowerCase();
+      link(format === 'HTML' ? 'Читать на английском (HTML)' : 'Скачать ' + format + ' на английском',
+        source + 'link.php?file=' + encodeURIComponent(book.fadedPage + extension));
+    }
+    link('Faded Page ↗', source + 'showbook.php?pid=' + encodeURIComponent(book.fadedPage));
+    actions.append(markButton(book, true));
+    info.append(actions, element('p', 'hint', 'Английское издание из общественного достояния Канады. Доступность зависит от страны.'));
+    bookDetails.replaceChildren(makeCover(book), info);
+    details.showModal();
+    return;
+  }
   const russian = book.work === orwell.work;
   if (russian) link('Открыть на Литрес', 'https://www.litres.ru/book/dzhordzh-oruell/1984-63756166/');
   link('Издания в Open Library', 'https://openlibrary.org/works/' + encodeURIComponent(book.work));
@@ -557,7 +590,7 @@ function openDetails(book) {
   const title = element('h2', '', book.title);
   title.id = 'book-title';
   if (book.poem) return showPoem(book, title);
-  if (book.work || book.gutenberg) return showLibraryBook(book, title);
+  if (book.work || book.gutenberg || book.fadedPage) return showLibraryBook(book, title);
   const page = pageTitle(book).replaceAll(' ', '_');
   const source = element('a', 'source', 'Викитека ↗');
   source.href = 'https://ru.wikisource.org/wiki/' + encodeURIComponent(page);
