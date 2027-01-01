@@ -1,7 +1,7 @@
 const books = [
   { title: 'Белые ночи', author: 'Фёдор Достоевский', genre: 'Классика', tags: ['Повести'], cover: 'night', shelf: '#d6dae1', description: 'Четыре петербургские ночи меняют жизнь одинокого мечтателя, повстречавшего Настеньку.' },
   { title: 'Вишнёвый сад', author: 'Антон Чехов', genre: 'Пьесы', cover: 'orchard', shelf: '#eee0de', description: 'Семья Раневской возвращается в родовое имение, судьбу которого предстоит решить на торгах.' },
-  { title: 'Таинственный остров', author: 'Жюль Верн', genre: 'Приключения', tags: ['Романы', 'Фантастика'], cover: 'sea', shelf: '#d6e2d7', description: 'Пятеро беглецов оказываются на незнакомом острове и пытаются устроить там жизнь.' },
+  { title: 'Таинственный остров', author: 'Жюль Верн', genre: 'Приключения', tags: ['Романы', 'Фантастика', 'Научная фантастика'], cover: 'sea', shelf: '#d6e2d7', description: 'Пятеро беглецов оказываются на незнакомом острове и пытаются устроить там жизнь.' },
   { title: 'Герой нашего времени', author: 'Михаил Лермонтов', genre: 'Классика', tags: ['Романы'], cover: 'sand', shelf: '#ece1d0', description: 'История Печорина складывается из встреч, чужих рассказов и страниц его журнала.' },
   { title: 'Капитанская дочка', author: 'Александр Пушкин', genre: 'Классика', tags: ['Романы', 'Историческая проза'], cover: 'iron', shelf: '#e9d9d4', description: 'Молодой офицер Пётр Гринёв попадает в крепость накануне восстания Пугачёва.' },
   { title: 'Чайка', author: 'Антон Чехов', genre: 'Пьесы', cover: 'fog', shelf: '#dde5e7', description: 'В загородной усадьбе пересекаются судьбы людей, мечтающих о любви и признании.' },
@@ -78,6 +78,7 @@ let timer;
 let loading = false;
 
 function pageTitle(book) {
+  if (book.gutenberg) return 'pg:' + book.gutenberg;
   if (book.work) return 'ol:' + book.work;
   return book.page || book.title + ' (' + book.author.split(' ').at(-1) + ')';
 }
@@ -85,9 +86,11 @@ function pageTitle(book) {
 // Put more specific genres before literary forms when choosing the card label.
 const literaryGenres = [
   ['Антиутопии', ['Антиутопии'], ['dystopias', 'dystopian fiction', 'fiction dystopian']],
+  ['Научно-популярная литература', [], ['popular science', 'science popular works']],
+  ['Научная фантастика', ['Научно-фантастические романы', 'Научно-фантастические рассказы'], ['science fiction', 'fiction science fiction']],
   ['Детективы', ['Детективы', 'Детективные романы'], ['detective and mystery stories', 'detective and mystery fiction', 'mystery fiction', 'fiction mystery detective']],
   ['Фэнтези', ['Фэнтези'], ['fantasy fiction', 'fiction fantasy']],
-  ['Фантастика', ['Фантастические романы', 'Фантастические рассказы'], ['science fiction', 'fiction science fiction']],
+  ['Фантастика', ['Фантастические романы', 'Фантастические рассказы'], []],
   ['Историческая проза', ['Исторические романы', 'Исторические повести'], ['historical fiction', 'fiction historical']],
   ['Приключения', ['Приключенческие романы', 'Приключенческие повести'], ['adventure stories', 'adventure fiction', 'fiction action adventure']],
   ['Сказки и фольклор', ['Сказки', 'Басни', 'Былины', 'Легенды'], ['fairy tales', 'fables', 'folklore', 'fiction fairy tales folk tales legends mythology']],
@@ -105,7 +108,11 @@ const nonLiterarySubjects = new Set(['nonfiction', 'non fiction', 'literary crit
 
 function bookGenres(book) {
   const genre = book.genre === 'Антиутопия' ? 'Антиутопии' : book.genre;
-  return [genre, ...(book.tags || [])];
+  const labels = [genre, ...(book.tags || [])];
+  if (labels.some(label => ['Научная фантастика', 'Антиутопии', 'Фэнтези'].includes(label))) {
+    labels.push('Фантастика');
+  }
+  return labels;
 }
 
 function matchesGenre(book) {
@@ -150,6 +157,27 @@ const orwell = {
   cover: 'iron', shelf: '#e9d9d4',
   description: 'Уинстон Смит переписывает прошлое по приказу партии. Однажды он начинает вести собственный дневник.'
 };
+const catalogBooks = [
+  ...books, orwell,
+  { gutenberg: 1164, title: 'Железная пята', author: 'Джек Лондон', genre: 'Антиутопии', tags: ['Романы'], cover: 'iron', shelf: '#e9d9d4',
+    description: 'Эвис Эвергард рассказывает, как в Америке будущего к власти пришла олигархия.' },
+  { gutenberg: 35, title: 'Машина времени', author: 'Герберт Уэллс', genre: 'Научная фантастика', tags: ['Романы'], cover: 'violet', shelf: '#e1dbe7',
+    description: 'Путешественник попадает в 802701 год и узнаёт, почему жители будущего боятся темноты.' },
+  { gutenberg: 36, title: 'Война миров', author: 'Герберт Уэллс', genre: 'Научная фантастика', tags: ['Романы'], cover: 'night', shelf: '#d6dae1',
+    description: 'На юге Англии приземляется загадочный цилиндр. Вскоре на дорогах появляются марсианские треножники.' },
+  { gutenberg: 14474, title: 'История свечи', author: 'Майкл Фарадей', genre: 'Научно-популярная литература', cover: 'sand', shelf: '#ece1d0',
+    description: 'В шести лекциях Фарадей показывает, что пламя обычной свечи может рассказать о химии и физике.' },
+  { gutenberg: 1228, title: 'Происхождение видов', author: 'Чарльз Дарвин', genre: 'Научно-популярная литература', cover: 'forest', shelf: '#dfe3d5',
+    description: 'Дарвин объясняет естественный отбор на примерах из жизни растений и животных.' },
+  { gutenberg: 2852, title: 'Собака Баскервилей', author: 'Артур Конан Дойл', genre: 'Детективы', tags: ['Повести'], cover: 'fog', shelf: '#dde5e7',
+    description: 'Холмс и Ватсон расследуют загадочную смерть на болотах Девоншира.' },
+  { gutenberg: 1661, title: 'Приключения Шерлока Холмса', author: 'Артур Конан Дойл', genre: 'Детективы', tags: ['Рассказы'], cover: 'night', shelf: '#d6dae1',
+    description: 'Доктор Ватсон вспоминает двенадцать расследований своего друга с Бейкер-стрит.' },
+  { gutenberg: 11, title: 'Алиса в Стране чудес', author: 'Льюис Кэрролл', genre: 'Фэнтези', tags: ['Сказки и фольклор'], cover: 'orchard', shelf: '#eee0de',
+    description: 'Алиса бежит за Белым Кроликом и попадает в мир, где даже время может обидеться.' },
+  { gutenberg: 55, title: 'Удивительный волшебник из страны Оз', author: 'Лаймен Фрэнк Баум', genre: 'Фэнтези', tags: ['Сказки и фольклор', 'Приключения'], cover: 'sea', shelf: '#d6e2d7',
+    description: 'Дороти и её друзья идут по дороге из жёлтого кирпича в Изумрудный город.' }
+];
 const orwellNames = ['оруэлл', 'оруэлла', 'орвелл', 'орвелла', 'orwell'];
 const translations = {
   OL1168007W: 'Скотный двор', OL1168015W: 'Дни в Бирме', OL1168209W: 'Да здравствует фикус!',
@@ -201,7 +229,8 @@ async function searchLibrary(query, plan, controller) {
     const author = doc.author_name?.[0];
     if (!work || !author || !doc.title || work === orwell.work) continue;
     const subjects = (doc.subject || []).map(wordsOf);
-    if (subjects.some(subject => nonLiterarySubjects.has(subject))) continue;
+    const popularScience = subjects.includes('popular science') || subjects.includes('science popular works');
+    if (!popularScience && subjects.some(subject => nonLiterarySubjects.has(subject))) continue;
     const tags = literaryGenres.filter(([, , names]) => names.some(name =>
       subjects.some(subject => subject === name || (name.startsWith('fiction ') && subject.startsWith(name + ' ')))
     )).map(([label]) => label);
@@ -232,6 +261,17 @@ function showLibraryBook(book, title) {
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
     actions.append(a);
+  }
+  if (book.gutenberg) {
+    const url = 'https://www.gutenberg.org/ebooks/' + book.gutenberg;
+    link('Скачать EPUB на английском', url + '.epub3.images');
+    link('Project Gutenberg ↗', url);
+    link('Найти на Литрес', 'https://www.litres.ru/search/?q=' + encodeURIComponent(book.title + ' ' + book.author));
+    actions.append(markButton(book, true));
+    info.append(actions);
+    bookDetails.replaceChildren(makeCover(book), info);
+    details.showModal();
+    return;
   }
   const russian = book.work === orwell.work;
   if (russian) link('Открыть на Литрес', 'https://www.litres.ru/book/dzhordzh-oruell/1984-63756166/');
@@ -359,7 +399,7 @@ function normalize(value) {
 function openDetails(book) {
   const title = element('h2', '', book.title);
   title.id = 'book-title';
-  if (book.work) return showLibraryBook(book, title);
+  if (book.work || book.gutenberg) return showLibraryBook(book, title);
   const page = pageTitle(book).replaceAll(' ', '_');
   const source = element('a', 'source', 'Викитека ↗');
   source.href = 'https://ru.wikisource.org/wiki/' + encodeURIComponent(page);
@@ -391,7 +431,7 @@ function localMatches() {
   const query = wordsOf(search.value);
   const writer = writers.get(query);
   const tokens = query.split(' ');
-  return (savedOnly ? [...favorites.values()] : books).filter((book) => {
+  return (savedOnly ? [...favorites.values()] : catalogBooks).filter((book) => {
     if (writer) return book.author === writer.author;
     if (authorSearch) return wordsOf(book.author).split(' ').at(-1) === query;
     const searchable = wordsOf([book.title, book.author].join(' '));
@@ -406,7 +446,7 @@ function render() {
   filters.hidden = savedOnly;
   emptyTitle.textContent = savedOnly ? 'Здесь будут ваши книги' : 'Книги не найдены';
   emptyText.textContent = savedOnly ? 'Нажмите на закладку рядом с книгой, чтобы сохранить её в этом браузере.' : 'Попробуйте другое название или фамилию автора.';
-  document.querySelector('#catalog-title').textContent = savedOnly ? 'Избранное' : searching ? 'Результаты' : 'Подборки';
+  document.querySelector('#catalog-title').textContent = savedOnly ? 'Избранное' : searching ? 'Результаты' : 'Жанры и подборки';
   matches.push(...remote);
   const seen = new Set(matches.map(b => wordsOf(b.title) + '|' + wordsOf(b.author).split(' ').at(-1)));
   for (const book of library) {
@@ -454,13 +494,12 @@ function render() {
   empty.hidden = loading || libraryLoading || visibleBooks.length !== 0 || !statusLine.hidden;
   for (const button of filters.children) {
     const genre = button.textContent;
-    button.hidden = searching ? Boolean(collections[genre]) :
-      genre !== 'Все' && !collections[genre] && !books.some(book => bookGenres(book).includes(genre));
+    button.hidden = searching && Boolean(collections[genre]);
     button.setAttribute('aria-pressed', String(button.textContent === selectedGenre));
   }
 }
 
-for (const genre of ['Все', ...Object.keys(collections), 'Классика', ...literaryGenres.map(([label]) => label)]) {
+for (const genre of ['Все', 'Классика', ...literaryGenres.map(([label]) => label), ...Object.keys(collections)]) {
   const button = element('button', '', genre);
   button.type = 'button';
   button.addEventListener('click', () => {
