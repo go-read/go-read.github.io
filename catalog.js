@@ -133,10 +133,16 @@ function matchesFilters(book) {
 
 const writers = new Map();
 for (const name of [...books.map(book => book.author), 'Антон Павлович Чехов',
+  'Николай Некрасов', 'Сергей Есенин', 'Владимир Маяковский', 'Всеволод Гаршин',
+  'Александр Афанасьев', 'Василий Жуковский', 'Николай Лесков',
+  'Аркадий Аверченко', 'Влас Дорошевич', 'Леонид Андреев', 'Ганс Христиан Андерсен',
+  'Дмитрий Мамин-Сибиряк', 'Михаил Салтыков-Щедрин', 'Александр Грин', 'Борис Житков',
+  'Иван Гончаров', 'Александр Островский', 'Максим Горький', 'Николай Чернышевский',
+  'Александр Грибоедов', 'Уильям Шекспир', 'Александр Дюма',
   'Герберт Уэллс', 'Александр Беляев', 'Жюль Верн', 'Эдгар Аллан По', 'Гюстав Эмар',
   'Лев Толстой', 'Иван Тургенев', 'Иван Бунин', 'Александр Куприн', 'Михаил Булгаков']) {
   const words = normalize(name).split(' ');
-  const surname = words.pop();
+  const surname = wordsOf(words.pop());
   const author = writers.get(surname)?.author || name;
   for (const prefix of [[], words, words.map(word => word[0])]) {
     writers.set([...prefix, surname].join(' '), { author, surname });
@@ -154,7 +160,7 @@ function catalogEntry({title: page, categories = []}, writer) {
     names.some(name => categoryNames.includes(name))).map(([label]) => label);
   const parts = page.match(/^(.+) \(([^()]+)\)$/);
   if (!genre || !parts || page.includes('/')) return;
-  const author = parts[2].split(';')[0].trim();
+  const author = parts[2].split(';')[0].replace(/, \d{4}$/, '').trim();
   const key = wordsOf(author);
   if (writer && key !== writer.surname && writers.get(key)?.author !== writer.author) return;
   let hash = 0;
@@ -259,6 +265,8 @@ function importWorks(rows) {
       title: row.title, categories: row.categories.map(title => ({title}))
     });
     if (!book) continue;
+    if (row.popularRank) book.popularRank = row.popularRank;
+    if (row.size && !row.words) book.size = row.size;
     if (row.words > 0) {
       book.size = row.words < 20000 ? 'Короткие' : row.words < 60000 ? 'Средние' : 'Длинные';
     }
@@ -275,6 +283,8 @@ function importWorks(rows) {
   }
   if (additions.length < 50) throw Error('No usable works');
   catalogBooks.length = originalBooks.length;
+  // The weekly snapshot is sorted alphabetically. Restore the reading list order.
+  additions.sort((a, b) => (a.popularRank ?? Number.MAX_SAFE_INTEGER) - (b.popularRank ?? Number.MAX_SAFE_INTEGER));
   catalogBooks.push(...additions);
   render();
 }
@@ -295,7 +305,9 @@ async function loadWorks() {
     try {
       const response = await fetch(source, {signal: AbortSignal.timeout(12000)});
       if (!response.ok) continue;
-      importWorks(await response.json());
+      const rows = await response.json();
+      if (loaded && !rows.some(row => row.popularRank)) continue;
+      importWorks(rows);
       notice.hidden = true;
       loaded = true;
     } catch { /* Keep the last successfully loaded catalog. */ }
@@ -303,7 +315,9 @@ async function loadWorks() {
   if (!loaded) notice.textContent = 'Расширенный каталог недоступен. Показаны книги из подборок Go Read.';
 }
 
+const popularCollection = 'Популярное на русском';
 const collections = {
+  [popularCollection]: book => Boolean(book.popularRank),
   'На один вечер': book => book.size === 'Короткие',
   'На выходные': book => book.size === 'Средние',
   'Сказки и легенды': book => bookGenres(book).includes('Сказки и фольклор'),
@@ -674,7 +688,7 @@ browse.onclick = () => shelves.childElementCount ? openCatalog() : showCollectio
 
 function renderShelves() {
   const used = new Set();
-  for (const name of ['На один вечер', 'Первая фантастика', 'На выходные', 'Сказки и легенды']) {
+  for (const name of [popularCollection, 'На один вечер', 'Первая фантастика', 'На выходные', 'Сказки и легенды']) {
     const picks = catalogBooks.filter(book => !used.has(book) && collections[name](book)).slice(0, 4);
     if (!picks.length) continue;
     picks.forEach(book => used.add(book));
