@@ -1,19 +1,35 @@
+const themeToggle = document.querySelector('#theme-toggle');
+function applyTheme(dark) {
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#000000' : '#f8f7f2';
+  themeToggle.title = dark ? 'Включить светлую тему' : 'Включить тёмную тему';
+  themeToggle.setAttribute('aria-label', themeToggle.title);
+}
+applyTheme(document.documentElement.dataset.theme === 'dark');
+themeToggle.addEventListener('click', () => {
+  applyTheme(document.documentElement.dataset.theme !== 'dark');
+  try { localStorage.setItem('go-read-theme', document.documentElement.dataset.theme); } catch {}
+});
+
 const books = [
-  { title: 'Белые ночи', author: 'Фёдор Достоевский', genre: 'Классика', tags: ['Повести'], cover: 'night', shelf: '#d6dae1', description: 'Четыре петербургские ночи меняют жизнь одинокого мечтателя, повстречавшего Настеньку.' },
-  { title: 'Вишнёвый сад', author: 'Антон Чехов', genre: 'Пьесы', cover: 'orchard', shelf: '#eee0de', description: 'Семья Раневской возвращается в родовое имение, судьбу которого предстоит решить на торгах.' },
-  { title: 'Таинственный остров', author: 'Жюль Верн', genre: 'Приключения', tags: ['Романы', 'Фантастика', 'Научная фантастика'], cover: 'sea', shelf: '#d6e2d7', description: 'Пятеро беглецов оказываются на незнакомом острове и пытаются устроить там жизнь.' },
-  { title: 'Герой нашего времени', author: 'Михаил Лермонтов', genre: 'Классика', tags: ['Романы'], cover: 'sand', shelf: '#ece1d0', description: 'История Печорина складывается из встреч, чужих рассказов и страниц его журнала.' },
-  { title: 'Капитанская дочка', author: 'Александр Пушкин', genre: 'Классика', tags: ['Романы', 'Историческая проза'], cover: 'iron', shelf: '#e9d9d4', description: 'Молодой офицер Пётр Гринёв попадает в крепость накануне восстания Пугачёва.' },
-  { title: 'Чайка', author: 'Антон Чехов', genre: 'Пьесы', cover: 'fog', shelf: '#dde5e7', description: 'В загородной усадьбе пересекаются судьбы людей, мечтающих о любви и признании.' },
-  { title: 'Остров сокровищ', author: 'Роберт Льюис Стивенсон', genre: 'Приключения', tags: ['Романы'], cover: 'forest', shelf: '#dfe3d5', description: 'Джим Хокинс находит карту и отправляется на поиски клада вместе с командой корабля.' },
-  { title: 'Записки сумасшедшего', author: 'Николай Гоголь', genre: 'Классика', tags: ['Повести'], cover: 'violet', shelf: '#e1dbe7', description: 'Петербургский чиновник описывает свою жизнь в дневнике, где повседневность постепенно уступает место фантазии.' },
-  { title: 'Хамелеон', author: 'Антон Чехов', genre: 'Рассказы', cover: 'orchard', shelf: '#eee0de', description: 'Полицейский надзиратель разбирается, чья собака укусила прохожего.' },
-  { title: 'Мцыри', author: 'Михаил Лермонтов', genre: 'Поэзия', cover: 'forest', shelf: '#dfe3d5', description: 'Воспитанник монастыря бежит в горы и впервые оказывается на свободе.' },
-  { title: 'Сказка о рыбаке и рыбке', author: 'Александр Пушкин', genre: 'Сказки и фольклор', cover: 'sea', shelf: '#d6e2d7', description: 'Старик ловит золотую рыбку, которая обещает исполнить его желания.' }
+  { title: 'Белые ночи', author: 'Фёдор Достоевский', size: 'Короткие', genre: 'Классика', tags: ['Повести'], cover: 'night', shelf: '#d6dae1', description: 'Четыре петербургские ночи меняют жизнь одинокого мечтателя, повстречавшего Настеньку.' },
+  { title: 'Вишнёвый сад', author: 'Антон Чехов', size: 'Короткие', genre: 'Пьесы', cover: 'orchard', shelf: '#eee0de', description: 'Семья Раневской возвращается в родовое имение, судьбу которого предстоит решить на торгах.' },
+  { title: 'Таинственный остров', author: 'Жюль Верн', size: 'Длинные', genre: 'Приключения', tags: ['Романы', 'Фантастика', 'Научная фантастика'], cover: 'sea', shelf: '#d6e2d7', description: 'Пятеро беглецов оказываются на незнакомом острове и пытаются устроить там жизнь.' },
+  { title: 'Герой нашего времени', author: 'Михаил Лермонтов', size: 'Средние', genre: 'Классика', tags: ['Романы'], cover: 'sand', shelf: '#ece1d0', description: 'История Печорина складывается из встреч, чужих рассказов и страниц его журнала.' },
+  { title: 'Капитанская дочка', author: 'Александр Пушкин', size: 'Средние', genre: 'Классика', tags: ['Романы', 'Историческая проза'], cover: 'iron', shelf: '#e9d9d4', description: 'Молодой офицер Пётр Гринёв попадает в крепость накануне восстания Пугачёва.' },
+  { title: 'Чайка', author: 'Антон Чехов', size: 'Короткие', genre: 'Пьесы', cover: 'fog', shelf: '#dde5e7', description: 'В загородной усадьбе пересекаются судьбы людей, мечтающих о любви и признании.' },
+  { title: 'Остров сокровищ', author: 'Роберт Льюис Стивенсон', size: 'Длинные', genre: 'Приключения', tags: ['Романы'], cover: 'forest', shelf: '#dfe3d5', description: 'Джим Хокинс находит карту и отправляется на поиски клада вместе с командой корабля.' },
+  { title: 'Записки сумасшедшего', author: 'Николай Гоголь', size: 'Короткие', genre: 'Классика', tags: ['Повести'], cover: 'violet', shelf: '#e1dbe7', description: 'Петербургский чиновник описывает свою жизнь в дневнике, где повседневность постепенно уступает место фантазии.' },
+  { title: 'Хамелеон', author: 'Антон Чехов', size: 'Короткие', genre: 'Рассказы', cover: 'orchard', shelf: '#eee0de', description: 'Полицейский надзиратель разбирается, чья собака укусила прохожего.' },
+  { title: 'Мцыри', author: 'Михаил Лермонтов', size: 'Короткие', genre: 'Поэзия', cover: 'forest', shelf: '#dfe3d5', description: 'Воспитанник монастыря бежит в горы и впервые оказывается на свободе.' },
+  { title: 'Сказка о рыбаке и рыбке', author: 'Александр Пушкин', size: 'Короткие', genre: 'Сказки и фольклор', cover: 'sea', shelf: '#d6e2d7', description: 'Старик ловит золотую рыбку, которая обещает исполнить его желания.' }
 ];
 
 const search = document.querySelector('#query');
 const filters = document.querySelector('#filters');
+const categoryDialog = document.querySelector('#category-dialog');
+const quickGenres = document.querySelector('#quick-genres');
+const mainGenres = ['Все', 'Классика', 'Фантастика', 'Детективы', 'Фэнтези', 'Антиутопии'];
 const results = document.querySelector('#results');
 const count = document.querySelector('#count');
 const empty = document.querySelector('#empty');
@@ -22,14 +38,13 @@ const details = document.querySelector('#details');
 const bookDetails = document.querySelector('#book-details');
 const plural = new Intl.PluralRules('ru');
 const quantities = { one: 'книга', few: 'книги', many: 'книг', other: 'книги' };
-const collections = {
-  'С чего начать': [books[0], books[4], books[6], books[1]],
-  'На один вечер': [books[0], books[1], books[5], books[7], books[8]]
-};
 const saved = document.querySelector('#saved');
 let favorites = new Map();
 try { favorites = new Map(JSON.parse(localStorage.getItem('go-read-books') || '[]')); } catch {}
 let selectedGenre = 'Все';
+let collection = '';
+let lengthFilter = '';
+let formats = [];
 let savedOnly = false;
 
 const emptyTitle = empty.querySelector('h3');
@@ -78,6 +93,7 @@ let timer;
 let loading = false;
 
 function pageTitle(book) {
+  if (book.poem) return 'poem:' + book.title;
   if (book.gutenberg) return 'pg:' + book.gutenberg;
   if (book.work) return 'ol:' + book.work;
   return book.page || book.title + ' (' + book.author.split(' ').at(-1) + ')';
@@ -115,9 +131,18 @@ function bookGenres(book) {
   return labels;
 }
 
-function matchesGenre(book) {
-  if (selectedGenre === 'Все') return true;
-  return collections[selectedGenre]?.includes(book) || bookGenres(book).includes(selectedGenre);
+function fileFormats(book) {
+  if (book.poem) return ['FB2', 'HTML'];
+  if (book.work) return [];
+  if (book.gutenberg) return ['EPUB', 'HTML'];
+  return ['EPUB', 'PDF'];
+}
+
+function matchesFilters(book) {
+  if (collection && !collections[collection].includes(book)) return false;
+  if (selectedGenre !== 'Все' && !bookGenres(book).includes(selectedGenre)) return false;
+  if (lengthFilter && book.size !== lengthFilter) return false;
+  return !formats.length || formats.some(format => fileFormats(book).includes(format));
 }
 
 const writers = new Map();
@@ -153,31 +178,62 @@ function catalogEntry({title: page, categories = []}, writer) {
 }
 
 const orwell = {
-  work: 'OL1168083W', title: '1984', author: 'Джордж Оруэлл', genre: 'Антиутопии', tags: ['Романы'],
+  work: 'OL1168083W', title: '1984', author: 'Джордж Оруэлл', size: 'Длинные', genre: 'Антиутопии', tags: ['Романы'],
   cover: 'iron', shelf: '#e9d9d4',
   description: 'Уинстон Смит переписывает прошлое по приказу партии. Однажды он начинает вести собственный дневник.'
 };
 const catalogBooks = [
   ...books, orwell,
-  { gutenberg: 1164, title: 'Железная пята', author: 'Джек Лондон', genre: 'Антиутопии', tags: ['Романы'], cover: 'iron', shelf: '#e9d9d4',
+  { title: 'Парус', author: 'Михаил Лермонтов', size: 'Короткие', genre: 'Поэзия', cover: 'sea', shelf: '#d6e2d7',
+    poem: `Белеет парус одинокой
+В тумане моря голубом!..
+Что ищет он в стране далёкой?
+Что кинул он в краю родном?..
+
+Играют волны — ветер свищет,
+И мачта гнётся и скрыпит...
+Увы! он счастия не ищет
+И не от счастия бежит!
+
+Под ним струя светлей лазури,
+Над ним луч солнца золотой...
+А он, мятежный, просит бури,
+Как будто в бурях есть покой!` },
+  { title: 'Я вас любил…', author: 'Александр Пушкин', size: 'Короткие', genre: 'Поэзия', cover: 'orchard', shelf: '#eee0de',
+    poem: `Я вас любил: любовь ещё, быть может,
+В душе моей угасла не совсем;
+Но пусть она вас больше не тревожит;
+Я не хочу печалить вас ничем.
+Я вас любил безмолвно, безнадёжно,
+То робостью, то ревностью томим;
+Я вас любил так искренно, так нежно,
+Как дай вам бог любимой быть другим.` },
+  { gutenberg: 1164, title: 'Железная пята', author: 'Джек Лондон', size: 'Длинные', genre: 'Антиутопии', tags: ['Романы'], cover: 'iron', shelf: '#e9d9d4',
     description: 'Эвис Эвергард рассказывает, как в Америке будущего к власти пришла олигархия.' },
-  { gutenberg: 35, title: 'Машина времени', author: 'Герберт Уэллс', genre: 'Научная фантастика', tags: ['Романы'], cover: 'violet', shelf: '#e1dbe7',
+  { gutenberg: 35, title: 'Машина времени', author: 'Герберт Уэллс', size: 'Средние', genre: 'Научная фантастика', tags: ['Романы'], cover: 'violet', shelf: '#e1dbe7',
     description: 'Путешественник попадает в 802701 год и узнаёт, почему жители будущего боятся темноты.' },
-  { gutenberg: 36, title: 'Война миров', author: 'Герберт Уэллс', genre: 'Научная фантастика', tags: ['Романы'], cover: 'night', shelf: '#d6dae1',
+  { gutenberg: 36, title: 'Война миров', author: 'Герберт Уэллс', size: 'Средние', genre: 'Научная фантастика', tags: ['Романы'], cover: 'night', shelf: '#d6dae1',
     description: 'На юге Англии приземляется загадочный цилиндр. Вскоре на дорогах появляются марсианские треножники.' },
-  { gutenberg: 14474, title: 'История свечи', author: 'Майкл Фарадей', genre: 'Научно-популярная литература', cover: 'sand', shelf: '#ece1d0',
+  { gutenberg: 14474, title: 'История свечи', author: 'Майкл Фарадей', size: 'Средние', genre: 'Научно-популярная литература', cover: 'sand', shelf: '#ece1d0',
     description: 'В шести лекциях Фарадей показывает, что пламя обычной свечи может рассказать о химии и физике.' },
-  { gutenberg: 1228, title: 'Происхождение видов', author: 'Чарльз Дарвин', genre: 'Научно-популярная литература', cover: 'forest', shelf: '#dfe3d5',
+  { gutenberg: 1228, title: 'Происхождение видов', author: 'Чарльз Дарвин', size: 'Длинные', genre: 'Научно-популярная литература', cover: 'forest', shelf: '#dfe3d5',
     description: 'Дарвин объясняет естественный отбор на примерах из жизни растений и животных.' },
-  { gutenberg: 2852, title: 'Собака Баскервилей', author: 'Артур Конан Дойл', genre: 'Детективы', tags: ['Повести'], cover: 'fog', shelf: '#dde5e7',
+  { gutenberg: 2852, title: 'Собака Баскервилей', author: 'Артур Конан Дойл', size: 'Средние', genre: 'Детективы', tags: ['Повести'], cover: 'fog', shelf: '#dde5e7',
     description: 'Холмс и Ватсон расследуют загадочную смерть на болотах Девоншира.' },
-  { gutenberg: 1661, title: 'Приключения Шерлока Холмса', author: 'Артур Конан Дойл', genre: 'Детективы', tags: ['Рассказы'], cover: 'night', shelf: '#d6dae1',
+  { gutenberg: 1661, title: 'Приключения Шерлока Холмса', author: 'Артур Конан Дойл', size: 'Длинные', genre: 'Детективы', tags: ['Рассказы'], cover: 'night', shelf: '#d6dae1',
     description: 'Доктор Ватсон вспоминает двенадцать расследований своего друга с Бейкер-стрит.' },
-  { gutenberg: 11, title: 'Алиса в Стране чудес', author: 'Льюис Кэрролл', genre: 'Фэнтези', tags: ['Сказки и фольклор'], cover: 'orchard', shelf: '#eee0de',
+  { gutenberg: 11, title: 'Алиса в Стране чудес', author: 'Льюис Кэрролл', size: 'Средние', genre: 'Фэнтези', tags: ['Сказки и фольклор'], cover: 'orchard', shelf: '#eee0de',
     description: 'Алиса бежит за Белым Кроликом и попадает в мир, где даже время может обидеться.' },
-  { gutenberg: 55, title: 'Удивительный волшебник из страны Оз', author: 'Лаймен Фрэнк Баум', genre: 'Фэнтези', tags: ['Сказки и фольклор', 'Приключения'], cover: 'sea', shelf: '#d6e2d7',
+  { gutenberg: 55, title: 'Удивительный волшебник из страны Оз', author: 'Лаймен Фрэнк Баум', size: 'Средние', genre: 'Фэнтези', tags: ['Сказки и фольклор', 'Приключения'], cover: 'sea', shelf: '#d6e2d7',
     description: 'Дороти и её друзья идут по дороге из жёлтого кирпича в Изумрудный город.' }
 ];
+const collections = {
+  'На один вечер': catalogBooks.filter(book => book.size === 'Короткие'),
+  'На выходные': catalogBooks.filter(book => [36, 2852, 11, 55].includes(book.gutenberg)),
+  'Первая фантастика': catalogBooks.filter(book => bookGenres(book).includes('Научная фантастика')),
+  'Наука простыми словами': catalogBooks.filter(book => book.genre === 'Научно-популярная литература'),
+  'С чего начать': [books[0], books[4], books[6], books[1]]
+};
 const orwellNames = ['оруэлл', 'оруэлла', 'орвелл', 'орвелла', 'orwell'];
 const translations = {
   OL1168007W: 'Скотный двор', OL1168015W: 'Дни в Бирме', OL1168209W: 'Да здравствует фикус!',
@@ -265,6 +321,7 @@ function showLibraryBook(book, title) {
   if (book.gutenberg) {
     const url = 'https://www.gutenberg.org/ebooks/' + book.gutenberg;
     link('Скачать EPUB на английском', url + '.epub3.images');
+    link('HTML на английском (ZIP)', 'https://www.gutenberg.org/cache/epub/' + book.gutenberg + '/pg' + book.gutenberg + '-h.zip');
     link('Project Gutenberg ↗', url);
     link('Найти на Литрес', 'https://www.litres.ru/search/?q=' + encodeURIComponent(book.title + ' ' + book.author));
     actions.append(markButton(book, true));
@@ -360,6 +417,7 @@ async function loadCatalog(offset = 0) {
 }
 
 function updateSearch(immediate = false) {
+  if (selectedGenre === 'Все') quickGenres.scrollLeft = 0;
   if (search.value.trim()) savedOnly = false;
   clearTimeout(timer);
   timer = null;
@@ -396,25 +454,61 @@ function normalize(value) {
   return value.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
 }
 
+function showPoem(book, title) {
+  const info = element('div', 'info');
+  const actions = element('div', 'actions');
+  info.append(title, element('p', '', book.author + ' · Поэзия'));
+  const text = element('p', '', book.poem);
+  text.style.whiteSpace = 'pre-line';
+  const xml = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  const author = xml(book.author);
+  const name = xml(book.title);
+  const lines = book.poem.split('\n').map(line => line ? '<p>' + xml(line) + '</p>' : '<empty-line/>').join('');
+  const fb2 = `<?xml version="1.0" encoding="UTF-8"?>
+<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0">
+<description><title-info><genre>poetry</genre><author><nickname>${author}</nickname></author>
+<book-title>${name}</book-title><lang>ru</lang></title-info>
+<document-info><author><nickname>Go Read</nickname></author><date>2026</date>
+<id>go-read-${name}</id><version>1.0</version></document-info></description>
+<body><section><title><p>${name}</p></title>${lines}</section></body></FictionBook>`;
+  const html = `<!doctype html><html lang="ru"><meta charset="utf-8"><title>${name}</title>
+<body><h1>${name}</h1><p>${author}</p><p>${xml(book.poem).replaceAll('\n', '<br>')}</p></body></html>`;
+  for (const format of fileFormats(book)) {
+    const link = element('a', '', 'Скачать ' + format);
+    const data = format === 'FB2' ? fb2 : html;
+    link.href = 'data:application/octet-stream;charset=utf-8,' + encodeURIComponent(data);
+    link.download = book.title + '.' + format.toLowerCase();
+    actions.append(link);
+  }
+  actions.append(markButton(book, true));
+  info.append(actions, text);
+  bookDetails.replaceChildren(makeCover(book), info);
+  details.showModal();
+}
+
 function openDetails(book) {
   const title = element('h2', '', book.title);
   title.id = 'book-title';
+  if (book.poem) return showPoem(book, title);
   if (book.work || book.gutenberg) return showLibraryBook(book, title);
   const page = pageTitle(book).replaceAll(' ', '_');
   const source = element('a', 'source', 'Викитека ↗');
   source.href = 'https://ru.wikisource.org/wiki/' + encodeURIComponent(page);
   source.target = '_blank';
   source.rel = 'noopener';
-  const download = element('a', 'download', 'Скачать EPUB');
-  download.href = 'https://ws-export.wmcloud.org/?' +
-    new URLSearchParams({ lang: 'ru', page, format: 'epub' });
   const actions = element('div', 'actions');
   if (/Android/i.test(navigator.userAgent)) {
     const open = element('a', 'open', 'Открыть в Go Read');
     open.href = 'goread://wikisource?title=' + encodeURIComponent(pageTitle(book));
     actions.append(open);
   }
-  actions.append(download);
+  for (const format of fileFormats(book)) {
+    const download = element('a', 'download', 'Скачать ' + format);
+    download.href = 'https://ws-export.wmcloud.org/?' + new URLSearchParams({
+      lang: 'ru', page, format: format === 'PDF' ? 'pdf-a5' : 'epub'
+    });
+    actions.append(download);
+  }
   const info = element('div', 'info');
   info.append(title, element('p', '', [book.author, book.genre].filter(Boolean).join(' · ')));
   if (book.description) info.append(element('p', '', book.description));
@@ -422,7 +516,7 @@ function openDetails(book) {
   info.append(actions, source);
   bookDetails.replaceChildren(makeCover(book), info);
   if (!actions.querySelector(".open")) {
-    info.append(element('p', 'hint', 'Откройте скачанный EPUB в Go Read через «Добавить».'));
+    info.append(element('p', 'hint', 'Откройте скачанный файл в Go Read через «Добавить».'));
   }
   details.showModal();
 }
@@ -446,7 +540,7 @@ function render() {
   filters.hidden = savedOnly;
   emptyTitle.textContent = savedOnly ? 'Здесь будут ваши книги' : 'Книги не найдены';
   emptyText.textContent = savedOnly ? 'Нажмите на закладку рядом с книгой, чтобы сохранить её в этом браузере.' : 'Попробуйте другое название или фамилию автора.';
-  document.querySelector('#catalog-title').textContent = savedOnly ? 'Избранное' : searching ? 'Результаты' : 'Жанры и подборки';
+  document.querySelector('#catalog-title').textContent = savedOnly ? 'Избранное' : searching ? 'Результаты' : 'Каталог';
   matches.push(...remote);
   const seen = new Set(matches.map(b => wordsOf(b.title) + '|' + wordsOf(b.author).split(' ').at(-1)));
   for (const book of library) {
@@ -460,7 +554,7 @@ function render() {
     statusLine.textContent = 'Open Library временно недоступна. Повторите поиск позже.';
   }
   more.hidden = loading || libraryLoading || nextOffset === undefined;
-  const visibleBooks = matches.filter(matchesGenre);
+  const visibleBooks = matches.filter(matchesFilters);
   results.replaceChildren(...visibleBooks.map((book) => {
     const article = element('article');
     const button = element('button', 'book');
@@ -477,6 +571,8 @@ function render() {
     caption.append(element('strong', '', book.title), element('small', '', book.author));
     const meta = element('span', 'meta', book.genre || (book.work ? 'Open Library' : 'Викитека'));
     meta.append(element('span', '', 'Подробнее →'));
+    const metadata = [book.size, ...fileFormats(book)].filter(Boolean).join(' · ');
+    if (metadata) caption.append(element('span', 'file-info', metadata));
     caption.append(meta);
     button.append(visual, caption);
     article.append(button, markButton(book));
@@ -487,48 +583,141 @@ function render() {
   }
   const quantity = plural.select(visibleBooks.length);
   count.textContent = visibleBooks.length + ' ' + quantities[quantity];
-  if (searching && selectedGenre !== 'Все') {
-    emptyTitle.textContent = 'Книг этого жанра не найдено';
-    emptyText.textContent = 'Выберите «Все» или измените запрос.';
+  const filtered = selectedGenre !== 'Все' || collection || lengthFilter || formats.length;
+  if (filtered) {
+    emptyTitle.textContent = 'Нет книг с такими фильтрами';
+    emptyText.textContent = 'Снимите один из фильтров или сбросьте их все.';
   }
-  empty.hidden = loading || libraryLoading || visibleBooks.length !== 0 || !statusLine.hidden;
-  for (const button of filters.children) {
-    const genre = button.textContent;
-    button.hidden = searching && Boolean(collections[genre]);
+  document.querySelector('#reset').textContent = filtered ? 'Сбросить фильтры' : 'К подборкам';
+  empty.hidden = loading || libraryLoading || visibleBooks.length !== 0 || (!filtered && !statusLine.hidden);
+  showAppliedFilters();
+  extraGenre.hidden = mainGenres.includes(selectedGenre);
+  extraGenre.textContent = extraGenre.hidden ? '' : selectedGenre;
+  for (const button of genreButtons) {
     button.setAttribute('aria-pressed', String(button.textContent === selectedGenre));
   }
 }
 
-for (const genre of ['Все', 'Классика', ...literaryGenres.map(([label]) => label), ...Object.keys(collections)]) {
+const genreButtons = [];
+function addGenreButton(container, genre) {
   const button = element('button', '', genre);
   button.type = 'button';
   button.addEventListener('click', () => {
-    selectedGenre = genre;
+    selectedGenre = button.textContent;
+    if (categoryDialog.open) categoryDialog.close();
     render();
+    const active = quickGenres.querySelector('[aria-pressed="true"]');
+    active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
-  filters.append(button);
+  container.append(button);
+  genreButtons.push(button);
+  return button;
 }
+
+addGenreButton(quickGenres, 'Все');
+const extraGenre = addGenreButton(quickGenres, '');
+for (const genre of mainGenres.slice(1)) addGenreButton(quickGenres, genre);
+const preferences = document.querySelector('#preferences');
+const genreSelect = document.querySelector('#genre-select');
+const labels = ['Классика', ...literaryGenres.map(([label]) => label)];
+genreSelect.add(new Option('Все жанры', 'Все'));
+for (const genre of labels.sort((a, b) => a.localeCompare(b, 'ru'))) genreSelect.add(new Option(genre, genre));
+
+function addChoice(container, name, value, label, hint) {
+  const option = element('label');
+  const input = element('input', 'sr-only');
+  input.type = name === 'format' ? 'checkbox' : 'radio';
+  input.name = name;
+  input.value = value;
+  input.defaultChecked = !value;
+  const caption = element('span', '', label);
+  if (hint) caption.append(element('small', '', hint));
+  option.append(input, caption);
+  document.getElementById(container).append(option);
+}
+addChoice('collection-options', 'collection', '', 'Все книги');
+for (const name of Object.keys(collections)) addChoice('collection-options', 'collection', name, name);
+addChoice('length-options', 'size', '', 'Любой');
+addChoice('length-options', 'size', 'Короткие', 'Короткие', 'до 20 тыс. слов');
+addChoice('length-options', 'size', 'Средние', 'Средние', '20–60 тыс. слов');
+addChoice('length-options', 'size', 'Длинные', 'Длинные', 'от 60 тыс. слов');
+for (const format of ['EPUB', 'FB2', 'HTML', 'PDF']) addChoice('format-options', 'format', format, format);
+
+function showAppliedFilters() {
+  const applied = document.querySelector('#applied');
+  applied.replaceChildren();
+  function chip(label, remove) {
+    const button = element('button', '', label + ' ×');
+    button.setAttribute('aria-label', 'Снять фильтр «' + label + '»');
+    button.onclick = () => {
+      remove();
+      render();
+    };
+    applied.append(button);
+  }
+  if (selectedGenre !== 'Все') chip(selectedGenre, () => { selectedGenre = 'Все'; });
+  if (collection) chip(collection, () => { collection = ''; });
+  if (lengthFilter) chip(lengthFilter, () => { lengthFilter = ''; });
+  for (const format of formats) chip(format, () => { formats = formats.filter(item => item !== format); });
+}
+
+function clearFilters() {
+  selectedGenre = 'Все';
+  collection = '';
+  lengthFilter = '';
+  formats = [];
+  quickGenres.scrollLeft = 0;
+}
+
+function openCategories() {
+  preferences.elements.collection.value = collection;
+  preferences.elements.size.value = lengthFilter;
+  genreSelect.value = selectedGenre;
+  for (const input of preferences.elements.format) input.checked = formats.includes(input.value);
+  categoryDialog.showModal();
+  categoryDialog.scrollTop = 0;
+}
+
+preferences.onsubmit = event => {
+  event.preventDefault();
+  const data = new FormData(preferences);
+  collection = data.get('collection');
+  selectedGenre = data.get('genre');
+  lengthFilter = data.get('size');
+  formats = data.getAll('format');
+  categoryDialog.close();
+  quickGenres.scrollLeft = 0;
+  render();
+  catalog.scrollIntoView({ block: 'start' });
+};
+document.querySelector('#categories').onclick = openCategories;
+categoryDialog.addEventListener('click', event => {
+  if (event.target !== categoryDialog) return;
+  const rect = categoryDialog.getBoundingClientRect();
+  if (event.clientX < rect.left || event.clientX > rect.right ||
+      event.clientY < rect.top || event.clientY > rect.bottom) categoryDialog.close();
+});
 
 document.querySelector('#search-form').addEventListener('submit', (event) => {
   event.preventDefault();
   savedOnly = false;
-  selectedGenre = 'Все';
   updateSearch(true);
   catalog.scrollIntoView({ block: 'start' });
 });
-search.addEventListener('input', () => {
-  selectedGenre = 'Все';
-  updateSearch();
-});
+search.addEventListener('input', () => updateSearch());
 function showCollection(onlySaved) {
   savedOnly = onlySaved;
   search.value = '';
-  selectedGenre = 'Все';
+  clearFilters();
   updateSearch();
   catalog.scrollIntoView();
 }
 saved.addEventListener('click', () => showCollection(!savedOnly));
-document.querySelector('.top-link').onclick = () => showCollection(false);
+document.querySelector('.top-link').onclick = event => {
+  event.preventDefault();
+  showCollection(false);
+  openCategories();
+};
 document.querySelectorAll('.suggest button').forEach(button => {
   button.onclick = () => {
     search.value = button.textContent;
@@ -536,9 +725,14 @@ document.querySelectorAll('.suggest button').forEach(button => {
   };
 });
 document.querySelector('#reset').addEventListener('click', () => {
+  if (selectedGenre !== 'Все' || collection || lengthFilter || formats.length) {
+    clearFilters();
+    render();
+    return;
+  }
   savedOnly = false;
   search.value = '';
-  selectedGenre = 'Все';
+  clearFilters();
   updateSearch();
   search.focus();
 });

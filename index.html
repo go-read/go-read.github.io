@@ -4,14 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f7f2">
+  <script>
+    try {
+      if (localStorage.getItem('go-read-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    } catch {}
+  </script>
   <title>Go Read</title>
-  <link rel="stylesheet" href="styles.css">
-  <script defer src="catalog.js?v=genres2"></script>
+  <link rel="stylesheet" href="styles.css?v=themes">
+  <script defer src="catalog.js?v=themes"></script>
 </head>
 <body>
   <header class="top">
     <a class="brand" href="./index.html"><span class="brand-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 6Q7 3 2 4v15q5-1 10 2 5-3 10-2V4q-5-1-10 2v15"/></svg></span> Go Read</a>
-    <nav><a class="top-link" href="#catalog">Подборки</a><button id="saved" aria-pressed="false"><svg width="17" height="20" viewBox="0 0 18 22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 2h14v18l-7-5-7 5Z"/></svg>Избранное</button></nav>
+    <nav>
+      <a class="top-link" href="#catalog">Подборки</a>
+      <button id="theme-toggle" type="button" aria-label="Включить тёмную тему">
+        <svg class="moon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20.8 14.1A9 9 0 0 1 9.9 3.2a9 9 0 1 0 10.9 10.9Z"/>
+        </svg>
+        <svg class="sun" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+        </svg>
+      </button>
+      <button id="saved" aria-label="Избранное" aria-pressed="false"><svg width="17" height="20" viewBox="0 0 18 22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 2h14v18l-7-5-7 5Z"/></svg><span>Избранное</span></button>
+    </nav>
   </header>
 
   <main class="layout">
@@ -34,7 +50,43 @@
         <h2 id="catalog-title">Каталог</h2>
         <span id="count" role="status"></span>
       </div>
-      <div id="filters" class="filters" role="group" aria-label="Подборки и жанры"></div>
+      <div id="filters" class="filters">
+        <button id="categories" type="button" aria-haspopup="dialog" aria-controls="category-dialog">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+            <rect x="1" y="1" width="5.5" height="5.5" rx="1"/><rect x="9.5" y="1" width="5.5" height="5.5" rx="1"/>
+            <rect x="1" y="9.5" width="5.5" height="5.5" rx="1"/><rect x="9.5" y="9.5" width="5.5" height="5.5" rx="1"/>
+          </svg>
+          Категории
+        </button>
+        <div id="quick-genres" role="group" aria-label="Основные жанры"></div>
+      </div>
+      <dialog id="category-dialog" aria-labelledby="category-title">
+        <form method="dialog"><button class="close" aria-label="Закрыть">×</button></form>
+        <h2 id="category-title">Категории</h2>
+        <form id="preferences">
+          <fieldset>
+            <legend>Подборки</legend>
+            <div id="collection-options" class="choices"></div>
+          </fieldset>
+          <label class="genre-label" for="genre-select">Жанр</label>
+          <select id="genre-select" name="genre"></select>
+          <fieldset>
+            <legend>Объём</legend>
+            <div id="length-options" class="choices"></div>
+            <p class="hint">Оценка по числу слов. При выборе объёма книги без оценки скрываются.</p>
+          </fieldset>
+          <fieldset>
+            <legend>Формат файла</legend>
+            <div id="format-options" class="choices"></div>
+            <p class="hint">Подойдёт любой из выбранных форматов.</p>
+          </fieldset>
+          <footer>
+            <button type="reset">Сбросить</button>
+            <button type="submit">Показать книги</button>
+          </footer>
+        </form>
+      </dialog>
+      <div id="applied" aria-label="Выбранные фильтры" role="group"></div>
       <p id="status" role="status" hidden></p>
       <div id="results" class="results"></div>
       <button type="button" id="more" hidden>Показать ещё</button>
