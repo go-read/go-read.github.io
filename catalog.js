@@ -1,12 +1,15 @@
 const books = [
-  { title: 'Белые ночи', author: 'Фёдор Достоевский', genre: 'Классика', cover: 'night', shelf: '#d6dae1', description: 'Четыре петербургские ночи меняют жизнь одинокого мечтателя, повстречавшего Настеньку.' },
+  { title: 'Белые ночи', author: 'Фёдор Достоевский', genre: 'Классика', tags: ['Повести'], cover: 'night', shelf: '#d6dae1', description: 'Четыре петербургские ночи меняют жизнь одинокого мечтателя, повстречавшего Настеньку.' },
   { title: 'Вишнёвый сад', author: 'Антон Чехов', genre: 'Пьесы', cover: 'orchard', shelf: '#eee0de', description: 'Семья Раневской возвращается в родовое имение, судьбу которого предстоит решить на торгах.' },
-  { title: 'Таинственный остров', author: 'Жюль Верн', genre: 'Приключения', cover: 'sea', shelf: '#d6e2d7', description: 'Пятеро беглецов оказываются на незнакомом острове и пытаются устроить там жизнь.' },
-  { title: 'Герой нашего времени', author: 'Михаил Лермонтов', genre: 'Классика', cover: 'sand', shelf: '#ece1d0', description: 'История Печорина складывается из встреч, чужих рассказов и страниц его журнала.' },
-  { title: 'Капитанская дочка', author: 'Александр Пушкин', genre: 'Классика', cover: 'iron', shelf: '#e9d9d4', description: 'Молодой офицер Пётр Гринёв попадает в крепость накануне восстания Пугачёва.' },
+  { title: 'Таинственный остров', author: 'Жюль Верн', genre: 'Приключения', tags: ['Романы', 'Фантастика'], cover: 'sea', shelf: '#d6e2d7', description: 'Пятеро беглецов оказываются на незнакомом острове и пытаются устроить там жизнь.' },
+  { title: 'Герой нашего времени', author: 'Михаил Лермонтов', genre: 'Классика', tags: ['Романы'], cover: 'sand', shelf: '#ece1d0', description: 'История Печорина складывается из встреч, чужих рассказов и страниц его журнала.' },
+  { title: 'Капитанская дочка', author: 'Александр Пушкин', genre: 'Классика', tags: ['Романы', 'Историческая проза'], cover: 'iron', shelf: '#e9d9d4', description: 'Молодой офицер Пётр Гринёв попадает в крепость накануне восстания Пугачёва.' },
   { title: 'Чайка', author: 'Антон Чехов', genre: 'Пьесы', cover: 'fog', shelf: '#dde5e7', description: 'В загородной усадьбе пересекаются судьбы людей, мечтающих о любви и признании.' },
-  { title: 'Остров сокровищ', author: 'Роберт Льюис Стивенсон', genre: 'Приключения', cover: 'forest', shelf: '#dfe3d5', description: 'Джим Хокинс находит карту и отправляется на поиски клада вместе с командой корабля.' },
-  { title: 'Записки сумасшедшего', author: 'Николай Гоголь', genre: 'Классика', cover: 'violet', shelf: '#e1dbe7', description: 'Петербургский чиновник описывает свою жизнь в дневнике, где повседневность постепенно уступает место фантазии.' }
+  { title: 'Остров сокровищ', author: 'Роберт Льюис Стивенсон', genre: 'Приключения', tags: ['Романы'], cover: 'forest', shelf: '#dfe3d5', description: 'Джим Хокинс находит карту и отправляется на поиски клада вместе с командой корабля.' },
+  { title: 'Записки сумасшедшего', author: 'Николай Гоголь', genre: 'Классика', tags: ['Повести'], cover: 'violet', shelf: '#e1dbe7', description: 'Петербургский чиновник описывает свою жизнь в дневнике, где повседневность постепенно уступает место фантазии.' },
+  { title: 'Хамелеон', author: 'Антон Чехов', genre: 'Рассказы', cover: 'orchard', shelf: '#eee0de', description: 'Полицейский надзиратель разбирается, чья собака укусила прохожего.' },
+  { title: 'Мцыри', author: 'Михаил Лермонтов', genre: 'Поэзия', cover: 'forest', shelf: '#dfe3d5', description: 'Воспитанник монастыря бежит в горы и впервые оказывается на свободе.' },
+  { title: 'Сказка о рыбаке и рыбке', author: 'Александр Пушкин', genre: 'Сказки и фольклор', cover: 'sea', shelf: '#d6e2d7', description: 'Старик ловит золотую рыбку, которая обещает исполнить его желания.' }
 ];
 
 const search = document.querySelector('#query');
@@ -20,10 +23,8 @@ const bookDetails = document.querySelector('#book-details');
 const plural = new Intl.PluralRules('ru');
 const quantities = { one: 'книга', few: 'книги', many: 'книг', other: 'книги' };
 const collections = {
-  'Все': books,
   'С чего начать': [books[0], books[4], books[6], books[1]],
-  'На один вечер': [books[0], books[1], books[5], books[7]],
-  ...Object.fromEntries(books.map(({genre}) => [genre, books.filter(b => b.genre === genre)]))
+  'На один вечер': [books[0], books[1], books[5], books[7], books[8]]
 };
 const saved = document.querySelector('#saved');
 let favorites = new Map();
@@ -81,8 +82,37 @@ function pageTitle(book) {
   return book.page || book.title + ' (' + book.author.split(' ').at(-1) + ')';
 }
 
-const genres = ['Романы', 'Повести', 'Рассказы', 'Пьесы', 'Комедии', 'Трагедии',
-  'Драмы', 'Сказки', 'Стихотворения', 'Поэмы', 'Басни', 'Новеллы', 'Баллады', 'Сонеты'];
+// Put more specific genres before literary forms when choosing the card label.
+const literaryGenres = [
+  ['Антиутопии', ['Антиутопии'], ['dystopias', 'dystopian fiction', 'fiction dystopian']],
+  ['Детективы', ['Детективы', 'Детективные романы'], ['detective and mystery stories', 'detective and mystery fiction', 'mystery fiction', 'fiction mystery detective']],
+  ['Фэнтези', ['Фэнтези'], ['fantasy fiction', 'fiction fantasy']],
+  ['Фантастика', ['Фантастические романы', 'Фантастические рассказы'], ['science fiction', 'fiction science fiction']],
+  ['Историческая проза', ['Исторические романы', 'Исторические повести'], ['historical fiction', 'fiction historical']],
+  ['Приключения', ['Приключенческие романы', 'Приключенческие повести'], ['adventure stories', 'adventure fiction', 'fiction action adventure']],
+  ['Сказки и фольклор', ['Сказки', 'Басни', 'Былины', 'Легенды'], ['fairy tales', 'fables', 'folklore', 'fiction fairy tales folk tales legends mythology']],
+  ['Поэзия', ['Стихотворения', 'Поэмы', 'Баллады', 'Сонеты'], ['poetry', 'poems']],
+  ['Пьесы', ['Пьесы', 'Комедии', 'Трагедии', 'Драмы'], ['plays', 'drama']],
+  ['Рассказы', ['Рассказы', 'Новеллы'], ['short stories', 'fiction short stories']],
+  ['Повести', ['Повести'], ['novellas']],
+  ['Романы', ['Романы'], ['novels']]
+];
+const wikiCategories = literaryGenres.flatMap(([, categories]) => categories);
+const librarySubjects = ['fiction', ...literaryGenres.flatMap(([, , subjects]) => subjects)];
+const librarySubjectFilter = librarySubjects.map(subject => 'subject:"' + subject + '"').join(' OR ');
+const nonLiterarySubjects = new Set(['nonfiction', 'non fiction', 'literary criticism',
+  'history and criticism', 'study guides', 'textbooks']);
+
+function bookGenres(book) {
+  const genre = book.genre === 'Антиутопия' ? 'Антиутопии' : book.genre;
+  return [genre, ...(book.tags || [])];
+}
+
+function matchesGenre(book) {
+  if (selectedGenre === 'Все') return true;
+  return collections[selectedGenre]?.includes(book) || bookGenres(book).includes(selectedGenre);
+}
+
 const writers = new Map();
 for (const name of [...books.map(book => book.author), 'Антон Павлович Чехов',
   'Лев Толстой', 'Иван Тургенев', 'Иван Бунин', 'Александр Куприн', 'Михаил Булгаков']) {
@@ -100,7 +130,9 @@ function wordsOf(text) {
 }
 
 function catalogEntry({title: page, categories = []}, writer) {
-  const genre = categories.map(c => c.title.split(':').at(-1)).find(g => genres.includes(g));
+  const categoryNames = categories.map(c => c.title.split(':').at(-1));
+  const [genre, ...tags] = literaryGenres.filter(([, names]) =>
+    names.some(name => categoryNames.includes(name))).map(([label]) => label);
   const parts = page.match(/^(.+) \(([^()]+)\)$/);
   if (!genre || !parts || page.includes('/')) return;
   const author = parts[2].split(';')[0].trim();
@@ -110,11 +142,11 @@ function catalogEntry({title: page, categories = []}, writer) {
   for (const char of normalize(page)) hash = (Math.imul(hash, 31) + char.codePointAt(0)) >>> 0;
   const style = books[hash % books.length];
   return { page, title: parts[1], author: writers.get(key)?.author || author,
-    genre, cover: style.cover, shelf: style.shelf };
+    genre, tags, cover: style.cover, shelf: style.shelf };
 }
 
 const orwell = {
-  work: 'OL1168083W', title: '1984', author: 'Джордж Оруэлл', genre: 'Антиутопия',
+  work: 'OL1168083W', title: '1984', author: 'Джордж Оруэлл', genre: 'Антиутопии', tags: ['Романы'],
   cover: 'iron', shelf: '#e9d9d4',
   description: 'Уинстон Смит переписывает прошлое по приказу партии. Однажды он начинает вести собственный дневник.'
 };
@@ -151,8 +183,8 @@ async function searchLibrary(query, plan, controller) {
   if (!docs) {
     lastRequest = Date.now();
     const params = new URLSearchParams({
-      q: plan.filter + ' AND subject:fiction', lang: 'ru', limit: '20',
-      fields: 'key,title,author_name,author_key,editions,editions.title'
+      q: plan.filter + ' AND (' + librarySubjectFilter + ')', lang: 'ru', limit: '30',
+      fields: 'key,title,author_name,author_key,subject,editions,editions.title'
     });
     const response = await fetch('https://openlibrary.org/search.json?' + params,
       { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]) });
@@ -168,6 +200,12 @@ async function searchLibrary(query, plan, controller) {
     const work = doc.key?.match(/^\/works\/(OL\d+W)$/)?.[1];
     const author = doc.author_name?.[0];
     if (!work || !author || !doc.title || work === orwell.work) continue;
+    const subjects = (doc.subject || []).map(wordsOf);
+    if (subjects.some(subject => nonLiterarySubjects.has(subject))) continue;
+    const tags = literaryGenres.filter(([, , names]) => names.some(name =>
+      subjects.some(subject => subject === name || (name.startsWith('fiction ') && subject.startsWith(name + ' ')))
+    )).map(([label]) => label);
+    if (!tags.length && !subjects.some(subject => subject === 'fiction' || subject.startsWith('fiction '))) continue;
     const edition = doc.editions?.docs?.[0]?.title || '';
     const title = translations[work] || (/[а-яё]/i.test(edition) && edition.length < 100 ? edition : doc.title);
     if (plan.orwellOnly && (!translations[work] || doc.author_key?.[0] !== 'OL118077A')) continue;
@@ -176,7 +214,8 @@ async function searchLibrary(query, plan, controller) {
     if (!authorMatch && ![title, doc.title].some(t => wordsOf(t).includes(term))) continue;
     const style = books[Number(work.slice(2,-1)) % books.length];
     rows.push({work, title, author: plan.orwellOnly ? orwell.author : author,
-      genre: 'Художественная литература', cover: style.cover, shelf: style.shelf, authorMatch});
+      genre: tags[0] || 'Художественная литература', tags: tags.slice(1),
+      cover: style.cover, shelf: style.shelf, authorMatch});
   }
   const byAuthor = rows.some(row => row.authorMatch);
   library.push(...rows.filter(row => !byAuthor || row.authorMatch));
@@ -239,9 +278,9 @@ async function loadCatalog(offset = 0) {
     const term = writer?.surname || query;
     const params = new URLSearchParams({
       action: 'query', generator: 'search', format: 'json', formatversion: '2', origin: '*',
-      gsrsearch: 'intitle:"' + term + '" incategory:' + genres.join('|'),
+      gsrsearch: 'intitle:"' + term + '" incategory:"' + wikiCategories.join('|') + '"',
       gsrnamespace: '0', gsrlimit: '24', gsroffset: String(offset),
-      prop: 'categories', cllimit: 'max', clcategories: genres.map(g => 'Категория:' + g).join('|')
+      prop: 'categories', cllimit: 'max', clcategories: wikiCategories.map(g => 'Категория:' + g).join('|')
     });
     const response = await fetch('https://ru.wikisource.org/w/api.php?' + params,
       { signal: controller.signal });
@@ -292,7 +331,7 @@ function updateSearch(immediate = false) {
   authorSearch = false;
   nextOffset = undefined;
   statusLine.hidden = true;
-  loading = Boolean(wordsOf(search.value)) && selectedGenre === 'Все';
+  loading = Boolean(wordsOf(search.value));
   const location = new URL(window.location.href);
   if (search.value.trim()) location.searchParams.set('query', search.value.trim());
   else location.searchParams.delete('query');
@@ -352,10 +391,10 @@ function localMatches() {
   const query = wordsOf(search.value);
   const writer = writers.get(query);
   const tokens = query.split(' ');
-  return (savedOnly ? [...favorites.values()] : collections[selectedGenre]).filter((book) => {
+  return (savedOnly ? [...favorites.values()] : books).filter((book) => {
     if (writer) return book.author === writer.author;
     if (authorSearch) return wordsOf(book.author).split(' ').at(-1) === query;
-    const searchable = wordsOf([book.title, book.author, book.genre, pageTitle(book)].join(' '));
+    const searchable = wordsOf([book.title, book.author].join(' '));
     return tokens.every((token) => searchable.includes(token));
   });
 }
@@ -363,10 +402,11 @@ function localMatches() {
 function render() {
   const matches = localMatches();
   saved.setAttribute('aria-pressed', String(savedOnly));
-  filters.hidden = savedOnly || Boolean(search.value.trim());
+  const searching = Boolean(search.value.trim());
+  filters.hidden = savedOnly;
   emptyTitle.textContent = savedOnly ? 'Здесь будут ваши книги' : 'Книги не найдены';
   emptyText.textContent = savedOnly ? 'Нажмите на закладку рядом с книгой, чтобы сохранить её в этом браузере.' : 'Попробуйте другое название или фамилию автора.';
-  document.querySelector('#catalog-title').textContent = savedOnly ? 'Избранное' : filters.hidden ? 'Результаты' : 'Подборки';
+  document.querySelector('#catalog-title').textContent = savedOnly ? 'Избранное' : searching ? 'Результаты' : 'Подборки';
   matches.push(...remote);
   const seen = new Set(matches.map(b => wordsOf(b.title) + '|' + wordsOf(b.author).split(' ').at(-1)));
   for (const book of library) {
@@ -380,7 +420,8 @@ function render() {
     statusLine.textContent = 'Open Library временно недоступна. Повторите поиск позже.';
   }
   more.hidden = loading || libraryLoading || nextOffset === undefined;
-  results.replaceChildren(...matches.map((book) => {
+  const visibleBooks = matches.filter(matchesGenre);
+  results.replaceChildren(...visibleBooks.map((book) => {
     const article = element('article');
     const button = element('button', 'book');
     button.type = 'button';
@@ -394,7 +435,7 @@ function render() {
 
     const caption = element('div', 'caption');
     caption.append(element('strong', '', book.title), element('small', '', book.author));
-    const meta = element('span', 'meta', book.work ? (book.work === orwell.work ? 'Литрес · Open Library' : 'Open Library') : book.genre || 'Викитека');
+    const meta = element('span', 'meta', book.genre || (book.work ? 'Open Library' : 'Викитека'));
     meta.append(element('span', '', 'Подробнее →'));
     caption.append(meta);
     button.append(visual, caption);
@@ -404,23 +445,27 @@ function render() {
   if (loading || libraryLoading) {
     for (let i = 0; i < 4; i++) results.append(element('div', 'skeleton'));
   }
-  count.textContent = (search.value.trim() ? (plural.select(matches.length) === 'one' ? 'Показана ' : 'Показано ') : '') + matches.length + ' ' + quantities[plural.select(matches.length)];
-  if (search.value.trim() && !loading && !libraryLoading && !matches.length && nextOffset === undefined) {
-    emptyTitle.textContent = 'Художественных произведений не найдено';
-    emptyText.textContent = 'Попробуйте другое название или фамилию автора. В поиске доступны только произведения из каталога, Викитеки и Open Library.';
+  const quantity = plural.select(visibleBooks.length);
+  count.textContent = visibleBooks.length + ' ' + quantities[quantity];
+  if (searching && selectedGenre !== 'Все') {
+    emptyTitle.textContent = 'Книг этого жанра не найдено';
+    emptyText.textContent = 'Выберите «Все» или измените запрос.';
   }
-  empty.hidden = !more.hidden || loading || libraryLoading || matches.length !== 0 || !statusLine.hidden;
+  empty.hidden = loading || libraryLoading || visibleBooks.length !== 0 || !statusLine.hidden;
   for (const button of filters.children) {
+    const genre = button.textContent;
+    button.hidden = searching ? Boolean(collections[genre]) :
+      genre !== 'Все' && !collections[genre] && !books.some(book => bookGenres(book).includes(genre));
     button.setAttribute('aria-pressed', String(button.textContent === selectedGenre));
   }
 }
 
-for (const genre of Object.keys(collections)) {
+for (const genre of ['Все', ...Object.keys(collections), 'Классика', ...literaryGenres.map(([label]) => label)]) {
   const button = element('button', '', genre);
   button.type = 'button';
   button.addEventListener('click', () => {
     selectedGenre = genre;
-    updateSearch(true);
+    render();
   });
   filters.append(button);
 }
@@ -429,7 +474,7 @@ document.querySelector('#search-form').addEventListener('submit', (event) => {
   event.preventDefault();
   savedOnly = false;
   selectedGenre = 'Все';
-  if (!loading || timer) updateSearch(true);
+  updateSearch(true);
   catalog.scrollIntoView({ block: 'start' });
 });
 search.addEventListener('input', () => {
