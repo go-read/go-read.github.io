@@ -1,0 +1,28 @@
+name: Update Wikisource catalog
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/update-catalog.mjs', 'genres.js', '.github/workflows/catalog.yml']
+permissions:
+  contents: write
+concurrency: update-wikisource
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/update-catalog.mjs
+      - name: Save validated snapshot
+        run: |
+          if git diff --quiet -- works.json; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh Wikisource works' -- works.json
+          git push origin HEAD:main
