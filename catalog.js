@@ -166,6 +166,16 @@ const orwell = {
 };
 const catalogBooks = [
   ...books, orwell,
+  { page: 'Мы (Замятин)', title: 'Мы', author: 'Евгений Замятин', genre: 'Антиутопии', tags: ['Романы', 'Научная фантастика'], cover: 'violet', shelf: '#e1dbe7',
+    description: 'Инженер Д-503 ведёт дневник и постепенно начинает сомневаться в порядке Единого Государства.' },
+  { page: 'Республика Южного Креста (Брюсов)', title: 'Республика Южного Креста', author: 'Валерий Брюсов', size: 'Короткие', genre: 'Антиутопии', tags: ['Рассказы'], cover: 'night', shelf: '#d6dae1',
+    description: 'В благополучном на вид полярном государстве распространяется странная болезнь.' },
+  { work: 'OL103123W', title: '451 градус по Фаренгейту', author: 'Рэй Брэдбери', genre: 'Антиутопии', tags: ['Романы', 'Научная фантастика'], cover: 'iron', shelf: '#e9d9d4',
+    description: 'Пожарный Гай Монтэг сжигает книги по долгу службы, пока не начинает сам их читать.' },
+  { gutenberg: 12163, title: 'Когда Спящий проснётся', author: 'Герберт Уэллс', genre: 'Антиутопии', tags: ['Романы', 'Научная фантастика'], cover: 'forest', shelf: '#dfe3d5',
+    description: 'Проснувшись спустя два века, герой оказывается богатейшим человеком в мире, где власть сосредоточена в руках немногих.' },
+  { gutenberg: 27067, title: 'Установленный срок', author: 'Энтони Троллоп', genre: 'Антиутопии', tags: ['Романы'], cover: 'sand', shelf: '#ece1d0',
+    description: 'Островная республика вводит обязательный предел продолжительности жизни и сталкивается с сопротивлением собственных граждан.' },
   { title: 'Парус', author: 'Михаил Лермонтов', size: 'Короткие', genre: 'Поэзия', cover: 'sea', shelf: '#d6e2d7',
     poem: `Белеет парус одинокой
 В тумане моря голубом!..
@@ -216,7 +226,7 @@ let hasMoreLocal = false;
 
 function importWorks(rows) {
   if (!Array.isArray(rows) || rows.length < 100) throw Error('Incomplete catalog');
-  const seen = new Set(originalBooks.map(book => workKey(book.title + ' (' + book.author.split(' ').at(-1) + ')')));
+  const seen = new Set(originalBooks.map(book => workKey(pageTitle(book))));
   const additions = [];
   for (const row of rows) {
     const key = workKey(row.title);
@@ -693,7 +703,7 @@ function render() {
     for (let i = 0; i < 4; i++) results.append(element('div', 'skeleton'));
   }
   const total = filteredBooks.length;
-  count.textContent = total + ' ' + quantities[plural.select(total)];
+  count.textContent = filtered || searching || savedOnly ? total + ' ' + quantities[plural.select(total)] : '';
 
   if (filtered) {
     emptyTitle.textContent = 'Нет книг с такими фильтрами';
@@ -816,18 +826,19 @@ function updateCounts() {
     }
     if (g && l && c) types.forEach(type => add(counts.format, type));
   }
+  const active = genre !== 'Все' || size || group || files.length || search.value.trim();
   for (const option of genreSelect.options) {
     const n = counts.genre.get(option.value) || 0;
-    option.textContent = (option.value === 'Все' ? 'Все жанры' : option.value) + ' · ' + n;
+    option.textContent = option.value === 'Все' ? 'Все жанры' + (active ? ' · ' + n : '') : option.value + ' · ' + n;
     option.disabled = !n && !option.selected && option.value !== 'Все';
   }
   for (const input of preferences.querySelectorAll('input')) {
     const n = counts[input.name].get(input.value) || 0;
-    input.nextElementSibling.querySelector('b').textContent = n;
+    input.nextElementSibling.querySelector('b').textContent = input.value || active ? n : '';
     input.disabled = !n && !input.checked && !!input.value;
   }
   const submit = preferences.querySelector('[type=submit]');
-  submit.textContent = 'Показать · ' + total;
+  submit.textContent = active ? 'Показать · ' + total : 'Показать книги';
   submit.disabled = !total;
 }
 preferences.onchange = updateCounts;
