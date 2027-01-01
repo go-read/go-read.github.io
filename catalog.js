@@ -99,24 +99,6 @@ function pageTitle(book) {
   return book.page || book.title + ' (' + book.author.split(' ').at(-1) + ')';
 }
 
-// Put more specific genres before literary forms when choosing the card label.
-const literaryGenres = [
-  ['Антиутопии', ['Антиутопии'], ['dystopias', 'dystopian fiction', 'fiction dystopian']],
-  ['Научно-популярная литература', [], ['popular science', 'science popular works']],
-  ['Научная фантастика', ['Научно-фантастические романы', 'Научно-фантастические рассказы'], ['science fiction', 'fiction science fiction']],
-  ['Детективы', ['Детективы', 'Детективные романы'], ['detective and mystery stories', 'detective and mystery fiction', 'mystery fiction', 'fiction mystery detective']],
-  ['Фэнтези', ['Фэнтези'], ['fantasy fiction', 'fiction fantasy']],
-  ['Фантастика', ['Фантастические романы', 'Фантастические рассказы'], []],
-  ['Историческая проза', ['Исторические романы', 'Исторические повести'], ['historical fiction', 'fiction historical']],
-  ['Приключения', ['Приключенческие романы', 'Приключенческие повести'], ['adventure stories', 'adventure fiction', 'fiction action adventure']],
-  ['Сказки и фольклор', ['Сказки', 'Басни', 'Былины', 'Легенды'], ['fairy tales', 'fables', 'folklore', 'fiction fairy tales folk tales legends mythology']],
-  ['Поэзия', ['Стихотворения', 'Поэмы', 'Баллады', 'Сонеты'], ['poetry', 'poems']],
-  ['Пьесы', ['Пьесы', 'Комедии', 'Трагедии', 'Драмы'], ['plays', 'drama']],
-  ['Рассказы', ['Рассказы', 'Новеллы'], ['short stories', 'fiction short stories']],
-  ['Повести', ['Повести'], ['novellas']],
-  ['Романы', ['Романы'], ['novels']]
-];
-const wikiCategories = literaryGenres.flatMap(([, categories]) => categories);
 const librarySubjects = ['fiction', ...literaryGenres.flatMap(([, , subjects]) => subjects)];
 const librarySubjectFilter = librarySubjects.map(subject => 'subject:"' + subject + '"').join(' OR ');
 const nonLiterarySubjects = new Set(['nonfiction', 'non fiction', 'literary criticism',
@@ -139,7 +121,7 @@ function fileFormats(book) {
 }
 
 function matchesFilters(book) {
-  if (collection && !collections[collection].includes(book)) return false;
+  if (collection && !collections[collection](book)) return false;
   if (selectedGenre !== 'Все' && !bookGenres(book).includes(selectedGenre)) return false;
   if (lengthFilter && book.size !== lengthFilter) return false;
   return !formats.length || formats.some(format => fileFormats(book).includes(format));
@@ -227,12 +209,74 @@ const catalogBooks = [
   { gutenberg: 55, title: 'Удивительный волшебник из страны Оз', author: 'Лаймен Фрэнк Баум', size: 'Средние', genre: 'Фэнтези', tags: ['Сказки и фольклор', 'Приключения'], cover: 'sea', shelf: '#d6e2d7',
     description: 'Дороти и её друзья идут по дороге из жёлтого кирпича в Изумрудный город.' }
 ];
+const originalBooks = [...catalogBooks];
+const pageSize = 24;
+let shown = pageSize;
+let hasMoreLocal = false;
+
+function importWorks(rows) {
+  if (!Array.isArray(rows) || rows.length < 100) throw Error('Incomplete catalog');
+  const seen = new Set(originalBooks.map(book => workKey(book.title + ' (' + book.author.split(' ').at(-1) + ')')));
+  const additions = [];
+  for (const row of rows) {
+    const key = workKey(row.title);
+    if (seen.has(key)) continue;
+    const book = catalogEntry({
+      title: row.title, categories: row.categories.map(title => ({title}))
+    });
+    if (!book) continue;
+    if (row.words > 0) {
+      book.words = row.words;
+      book.size = row.words < 20000 ? 'Короткие' : row.words < 60000 ? 'Средние' : 'Длинные';
+    }
+    if (book.author === 'Дойль') book.author = 'Артур Конан Дойл';
+    if (book.title === 'Аэлита' && book.page.endsWith('(Толстой)')) {
+      book.author = 'Алексей Толстой';
+      book.tags.push('Научная фантастика');
+    }
+    if (['Пушкин', 'Достоевский', 'Чехов', 'Лермонтов', 'Гоголь', 'Тургенев'].includes(book.author.split(' ').at(-1))) {
+      book.tags.push('Классика');
+    }
+    seen.add(key);
+    additions.push(book);
+  }
+  if (additions.length < 50) throw Error('No usable works');
+  catalogBooks.length = originalBooks.length;
+  catalogBooks.push(...additions);
+  render();
+}
+
+async function loadWorks() {
+  const notice = document.querySelector('#catalog-status');
+  const embedded = document.querySelector('#embedded-works');
+  if (embedded) return importWorks(JSON.parse(embedded.textContent));
+  notice.hidden = false;
+  notice.textContent = 'Загружаем книги из Викитеки…';
+  // Commits made by GITHUB_TOKEN may not trigger a Pages rebuild.
+  const sources = ['works.json'];
+  if (location.hostname === 'go-read.github.io') {
+    sources.push('https://raw.githubusercontent.com/go-read/go-read.github.io/main/works.json');
+  }
+  let loaded = false;
+  for (const source of sources) {
+    try {
+      const response = await fetch(source, {signal: AbortSignal.timeout(12000)});
+      if (!response.ok) continue;
+      importWorks(await response.json());
+      notice.hidden = true;
+      loaded = true;
+    } catch { /* Keep the last successfully loaded catalog. */ }
+  }
+  if (!loaded) notice.textContent = 'Расширенный каталог недоступен. Показаны книги из подборок Go Read.';
+}
+
 const collections = {
-  'На один вечер': catalogBooks.filter(book => book.size === 'Короткие'),
-  'На выходные': catalogBooks.filter(book => [36, 2852, 11, 55].includes(book.gutenberg)),
-  'Первая фантастика': catalogBooks.filter(book => bookGenres(book).includes('Научная фантастика')),
-  'Наука простыми словами': catalogBooks.filter(book => book.genre === 'Научно-популярная литература'),
-  'С чего начать': [books[0], books[4], books[6], books[1]]
+  'На один вечер': book => book.size === 'Короткие',
+  'На выходные': book => book.size === 'Средние',
+  'Сказки и легенды': book => bookGenres(book).includes('Сказки и фольклор'),
+  'Первая фантастика': book => bookGenres(book).includes('Научная фантастика'),
+  'Наука простыми словами': book => book.genre === 'Научно-популярная литература',
+  'С чего начать': book => [books[0], books[4], books[6], books[1]].includes(book)
 };
 const orwellNames = ['оруэлл', 'оруэлла', 'орвелл', 'орвелла', 'orwell'];
 const translations = {
@@ -417,6 +461,7 @@ async function loadCatalog(offset = 0) {
 }
 
 function updateSearch(immediate = false) {
+  shown = pageSize;
   if (selectedGenre === 'Все') quickGenres.scrollLeft = 0;
   if (search.value.trim()) savedOnly = false;
   clearTimeout(timer);
@@ -441,7 +486,11 @@ function updateSearch(immediate = false) {
   }
 }
 
-more.addEventListener('click', () => loadCatalog(nextOffset));
+more.addEventListener('click', () => {
+  if (!hasMoreLocal) return loadCatalog(nextOffset);
+  shown += pageSize;
+  render();
+});
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -523,14 +572,80 @@ function openDetails(book) {
 
 function localMatches() {
   const query = wordsOf(search.value);
+  if (!query && !savedOnly) return [...catalogBooks];
   const writer = writers.get(query);
   const tokens = query.split(' ');
   return (savedOnly ? [...favorites.values()] : catalogBooks).filter((book) => {
-    if (writer) return book.author === writer.author;
+    if (writer) return book.author === writer.author || (query === writer.surname && wordsOf(book.author).split(' ').at(-1) === query);
     if (authorSearch) return wordsOf(book.author).split(' ').at(-1) === query;
     const searchable = wordsOf([book.title, book.author].join(' '));
     return tokens.every((token) => searchable.includes(token));
   });
+}
+
+let browsing = false;
+let candidates = [];
+const shelves = document.querySelector('#shelves');
+const browse = document.querySelector('#browse');
+
+function readingTime(book) {
+  const words = book.words || book.poem?.split(/\s+/).length;
+  if (!words) return {'Короткие':'до 1 ч 40 мин', 'Средние':'1 ч 40 мин – 5 ч', 'Длинные':'от 5 ч'}[book.size];
+  const minutes = Math.ceil(words / 200);
+  const hours = Math.floor(minutes / 60);
+  return '≈ ' + [hours && hours + ' ч', minutes % 60 && minutes % 60 + ' мин'].filter(Boolean).join(' ');
+}
+
+function bookCard(book) {
+  const article = element('article');
+  const button = element('button', 'book');
+  button.type = 'button';
+  button.setAttribute('aria-label', [book.title, book.author].join(', '));
+  button.addEventListener('click', () => openDetails(book));
+
+  const visual = element('div', 'book-visual');
+  visual.style.setProperty('--shelf', book.shelf);
+  visual.setAttribute('aria-hidden', 'true');
+  visual.append(makeCover(book));
+
+  const caption = element('div', 'caption');
+  caption.append(element('strong', '', book.title), element('small', '', book.author));
+  const meta = element('span', 'meta', book.genre || (book.work ? 'Open Library' : 'Викитека'));
+  meta.append(element('span', '', 'Подробнее →'));
+  const metadata = [readingTime(book), ...fileFormats(book)].filter(Boolean).join(' · ');
+  if (metadata) caption.append(element('span', 'file-info', metadata));
+  caption.append(meta);
+  button.append(visual, caption);
+  article.append(button, markButton(book));
+  return article;
+}
+
+function openCatalog(name = '') {
+  browsing = true;
+  collection = name;
+  shown = pageSize;
+  render();
+  catalog.scrollIntoView({block:'start'});
+}
+browse.onclick = () => shelves.childElementCount ? openCatalog() : showCollection(false);
+
+function renderShelves() {
+  const used = new Set();
+  for (const name of ['На один вечер', 'Первая фантастика', 'На выходные', 'Сказки и легенды']) {
+    const picks = catalogBooks.filter(book => !used.has(book) && collections[name](book)).slice(0, 4);
+    if (!picks.length) continue;
+    picks.forEach(book => used.add(book));
+    const section = element('section');
+    const header = element('header');
+    const all = element('button', '', 'Смотреть все →');
+    all.setAttribute('aria-label', 'Смотреть все — ' + name);
+    all.onclick = () => openCatalog(name);
+    header.append(element('h3', '', name), all);
+    const row = element('div', 'results');
+    row.append(...picks.map(bookCard));
+    section.append(header, row);
+    shelves.append(section);
+  }
 }
 
 function render() {
@@ -541,49 +656,45 @@ function render() {
   emptyTitle.textContent = savedOnly ? 'Здесь будут ваши книги' : 'Книги не найдены';
   emptyText.textContent = savedOnly ? 'Нажмите на закладку рядом с книгой, чтобы сохранить её в этом браузере.' : 'Попробуйте другое название или фамилию автора.';
   document.querySelector('#catalog-title').textContent = savedOnly ? 'Избранное' : searching ? 'Результаты' : 'Каталог';
-  matches.push(...remote);
-  const seen = new Set(matches.map(b => wordsOf(b.title) + '|' + wordsOf(b.author).split(' ').at(-1)));
-  for (const book of library) {
-    if (authorSearch && !book.authorMatch) continue;
-    const key = wordsOf(book.title) + '|' + wordsOf(book.author).split(' ').at(-1);
-    if (!seen.has(key)) matches.push(book);
-    seen.add(key);
+  if (remote.length || library.length) {
+    const localPages = new Set(matches.map(book => workKey(pageTitle(book))));
+    matches.push(...remote.filter(book => !localPages.has(workKey(book.page))));
+    const seen = new Set(matches.map(b => wordsOf(b.title) + '|' + wordsOf(b.author).split(' ').at(-1)));
+    for (const book of library) {
+      if (authorSearch && !book.authorMatch) continue;
+      const key = wordsOf(book.title) + '|' + wordsOf(book.author).split(' ').at(-1);
+      if (!seen.has(key)) matches.push(book);
+      seen.add(key);
+    }
   }
   if (!loading && libraryError && statusLine.hidden) {
     statusLine.hidden = false;
     statusLine.textContent = 'Open Library временно недоступна. Повторите поиск позже.';
   }
-  more.hidden = loading || libraryLoading || nextOffset === undefined;
-  const visibleBooks = matches.filter(matchesFilters);
-  results.replaceChildren(...visibleBooks.map((book) => {
-    const article = element('article');
-    const button = element('button', 'book');
-    button.type = 'button';
-    button.setAttribute('aria-label', [book.title, book.author].join(', '));
-    button.addEventListener('click', () => openDetails(book));
-
-    const visual = element('div', 'book-visual');
-    visual.style.setProperty('--shelf', book.shelf);
-    visual.setAttribute('aria-hidden', 'true');
-    visual.append(makeCover(book));
-
-    const caption = element('div', 'caption');
-    caption.append(element('strong', '', book.title), element('small', '', book.author));
-    const meta = element('span', 'meta', book.genre || (book.work ? 'Open Library' : 'Викитека'));
-    meta.append(element('span', '', 'Подробнее →'));
-    const metadata = [book.size, ...fileFormats(book)].filter(Boolean).join(' · ');
-    if (metadata) caption.append(element('span', 'file-info', metadata));
-    caption.append(meta);
-    button.append(visual, caption);
-    article.append(button, markButton(book));
-    return article;
-  }));
+  const filtered = selectedGenre !== 'Все' || collection || lengthFilter || formats.length;
+  const home = !browsing && !filtered && !searching && !savedOnly;
+  shelves.replaceChildren();
+  browse.hidden = savedOnly || searching;
+  browse.textContent = home ? 'Весь каталог →' : '← Подборки';
+  if (home) {
+    document.querySelector('#catalog-title').textContent = 'Подборки';
+    renderShelves();
+  }
+  candidates = matches;
+  if (categoryDialog.open) updateCounts();
+  const filteredBooks = matches.filter(matchesFilters);
+  const visibleBooks = filteredBooks.slice(0, shown);
+  hasMoreLocal = filteredBooks.length > shown;
+  more.hidden = !hasMoreLocal && (loading || libraryLoading || nextOffset === undefined);
+  more.textContent = !hasMoreLocal && !statusLine.hidden && nextOffset !== undefined ? 'Повторить поиск' : 'Показать ещё';
+  results.replaceChildren(...(home ? [] : visibleBooks.map(bookCard)));
+  if (home) more.hidden = true;
   if (loading || libraryLoading) {
     for (let i = 0; i < 4; i++) results.append(element('div', 'skeleton'));
   }
-  const quantity = plural.select(visibleBooks.length);
-  count.textContent = visibleBooks.length + ' ' + quantities[quantity];
-  const filtered = selectedGenre !== 'Все' || collection || lengthFilter || formats.length;
+  const total = filteredBooks.length;
+  count.textContent = total + ' ' + quantities[plural.select(total)];
+
   if (filtered) {
     emptyTitle.textContent = 'Нет книг с такими фильтрами';
     emptyText.textContent = 'Снимите один из фильтров или сбросьте их все.';
@@ -603,6 +714,8 @@ function addGenreButton(container, genre) {
   const button = element('button', '', genre);
   button.type = 'button';
   button.addEventListener('click', () => {
+    shown = pageSize;
+    browsing = true;
     selectedGenre = button.textContent;
     if (categoryDialog.open) categoryDialog.close();
     render();
@@ -632,6 +745,7 @@ function addChoice(container, name, value, label, hint) {
   input.defaultChecked = !value;
   const caption = element('span', '', label);
   if (hint) caption.append(element('small', '', hint));
+  caption.firstChild.after(element('b'));
   option.append(input, caption);
   document.getElementById(container).append(option);
 }
@@ -650,6 +764,7 @@ function showAppliedFilters() {
     const button = element('button', '', label + ' ×');
     button.setAttribute('aria-label', 'Снять фильтр «' + label + '»');
     button.onclick = () => {
+      shown = pageSize;
       remove();
       render();
     };
@@ -662,6 +777,7 @@ function showAppliedFilters() {
 }
 
 function clearFilters() {
+  shown = pageSize;
   selectedGenre = 'Все';
   collection = '';
   lengthFilter = '';
@@ -669,17 +785,68 @@ function clearFilters() {
   quickGenres.scrollLeft = 0;
 }
 
+function updateCounts() {
+  const genre = genreSelect.value;
+  const size = preferences.elements.size.value;
+  const group = preferences.elements.collection.value;
+  const files = Array.from(preferences.elements.format).filter(input => input.checked).map(input => input.value);
+  const counts = {genre:new Map(), size:new Map(), collection:new Map(), format:new Map()};
+  function add(map, value) { map.set(value, (map.get(value) || 0) + 1); }
+  let total = 0;
+  // Each facet counts books matching every other facet.
+  for (const book of candidates) {
+    const genres = new Set(bookGenres(book));
+    const types = fileFormats(book);
+    const g = genre === 'Все' || genres.has(genre);
+    const l = !size || size === book.size;
+    const c = !group || collections[group](book);
+    const f = !files.length || files.some(file => types.includes(file));
+    if (g && l && c && f) total++;
+    if (l && c && f) {
+      add(counts.genre, 'Все');
+      genres.forEach(value => add(counts.genre, value));
+    }
+    if (g && c && f) {
+      add(counts.size, '');
+      if (book.size) add(counts.size, book.size);
+    }
+    if (g && l && f) {
+      add(counts.collection, '');
+      for (const [name, test] of Object.entries(collections)) if (test(book)) add(counts.collection, name);
+    }
+    if (g && l && c) types.forEach(type => add(counts.format, type));
+  }
+  for (const option of genreSelect.options) {
+    const n = counts.genre.get(option.value) || 0;
+    option.textContent = (option.value === 'Все' ? 'Все жанры' : option.value) + ' · ' + n;
+    option.disabled = !n && !option.selected && option.value !== 'Все';
+  }
+  for (const input of preferences.querySelectorAll('input')) {
+    const n = counts[input.name].get(input.value) || 0;
+    input.nextElementSibling.querySelector('b').textContent = n;
+    input.disabled = !n && !input.checked && !!input.value;
+  }
+  const submit = preferences.querySelector('[type=submit]');
+  submit.textContent = 'Показать · ' + total;
+  submit.disabled = !total;
+}
+preferences.onchange = updateCounts;
+preferences.onreset = () => setTimeout(updateCounts, 0);
+
 function openCategories() {
   preferences.elements.collection.value = collection;
   preferences.elements.size.value = lengthFilter;
   genreSelect.value = selectedGenre;
   for (const input of preferences.elements.format) input.checked = formats.includes(input.value);
+  updateCounts();
   categoryDialog.showModal();
   categoryDialog.scrollTop = 0;
 }
 
 preferences.onsubmit = event => {
   event.preventDefault();
+  shown = pageSize;
+  browsing = true;
   const data = new FormData(preferences);
   collection = data.get('collection');
   selectedGenre = data.get('genre');
@@ -706,6 +873,7 @@ document.querySelector('#search-form').addEventListener('submit', (event) => {
 });
 search.addEventListener('input', () => updateSearch());
 function showCollection(onlySaved) {
+  browsing = false;
   savedOnly = onlySaved;
   search.value = '';
   clearFilters();
@@ -716,7 +884,6 @@ saved.addEventListener('click', () => showCollection(!savedOnly));
 document.querySelector('.top-link').onclick = event => {
   event.preventDefault();
   showCollection(false);
-  openCategories();
 };
 document.querySelectorAll('.suggest button').forEach(button => {
   button.onclick = () => {
@@ -738,3 +905,4 @@ document.querySelector('#reset').addEventListener('click', () => {
 });
 search.value = new URLSearchParams(location.search).get('query') || '';
 updateSearch(true);
+loadWorks();

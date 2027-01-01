@@ -285,3 +285,21 @@ nav {gap:28px}
   .choices span { padding: 9px 10px; font-size: .83rem; }
   #preferences footer { padding: 10px 0; }
 }
+
+.catalog-total { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; justify-content:end; }
+#browse, #shelves header button { background:none; border:none; padding:6px 0; color:var(--accent); font-weight:650; }
+#browse:hover, #shelves header button:hover { text-decoration:underline; }
+#shelves header { display:flex; gap:10px; align-items:baseline; justify-content:space-between; margin:26px 0 14px; }
+#shelves h3 { font:normal 1.7rem Georgia,serif; }
+#shelves header button { white-space:nowrap; font-size:.88rem; }
+.choices b { margin-left:6px; font-weight:500; font-variant-numeric:tabular-nums; opacity:.8; }
+.choices input:disabled + span, #preferences button:disabled { opacity:.5; cursor:not-allowed; }
+@media(max-width:960px) {
+  #shelves .results { display:flex; overflow-x:auto; scroll-snap-type:x proximity; padding-bottom:8px; }
+  #shelves article { flex:0 0 30%; scroll-snap-align:start; }
+}
+@media(max-width:660px) {
+  #shelves article { flex-basis:46%; }
+  #shelves h3 { font-size:1.3rem; }
+  .catalog-total { gap:0; flex-direction:column; align-items:end; font-size:.85rem; }
+}

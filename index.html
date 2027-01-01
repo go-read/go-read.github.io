@@ -10,8 +10,9 @@
     } catch {}
   </script>
   <title>Go Read</title>
-  <link rel="stylesheet" href="styles.css?v=themes">
-  <script defer src="catalog.js?v=themes"></script>
+  <link rel="stylesheet" href="styles.css?v=shelves">
+  <script defer src="genres.js"></script>
+  <script defer src="catalog.js?v=shelves"></script>
 </head>
 <body>
   <header class="top">
@@ -48,7 +49,7 @@
     <section id="catalog" aria-labelledby="catalog-title">
       <div class="catalog-heading">
         <h2 id="catalog-title">Каталог</h2>
-        <span id="count" role="status"></span>
+        <div class="catalog-total"><span id="count" role="status"></span><button id="browse" hidden>Весь каталог →</button></div>
       </div>
       <div id="filters" class="filters">
         <button id="categories" type="button" aria-haspopup="dialog" aria-controls="category-dialog">
@@ -73,7 +74,7 @@
           <fieldset>
             <legend>Объём</legend>
             <div id="length-options" class="choices"></div>
-            <p class="hint">Оценка по числу слов. При выборе объёма книги без оценки скрываются.</p>
+            <p class="hint">Время чтения рассчитано примерно на 200 слов в минуту. При выборе объёма книги без оценки скрываются.</p>
           </fieldset>
           <fieldset>
             <legend>Формат файла</legend>
@@ -87,7 +88,9 @@
         </form>
       </dialog>
       <div id="applied" aria-label="Выбранные фильтры" role="group"></div>
+      <p id="catalog-status" class="hint" role="status" hidden></p>
       <p id="status" role="status" hidden></p>
+      <div id="shelves"></div>
       <div id="results" class="results"></div>
       <button type="button" id="more" hidden>Показать ещё</button>
       <div id="empty" class="empty" hidden>
