@@ -31,7 +31,10 @@ async function query(params) {
     if (response.status === 429 || response.status >= 500) continue;
     if (!response.ok) throw Error('Wikisource HTTP ' + response.status);
     const data = await response.json();
-    if (data.error?.code === 'maxlag') continue;
+    if (data.error?.code === 'maxlag' || /too busy|try again later/i.test(data.error?.info || '')) {
+      console.warn('Retrying', params.srsearch, data.error.info);
+      continue;
+    }
     if (!Array.isArray(data.query?.search)) throw Error(data.error?.info || 'Invalid API response');
     return data;
   }
