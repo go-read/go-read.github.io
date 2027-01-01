@@ -42,6 +42,7 @@ const saved = document.querySelector('#saved');
 let favorites = new Map();
 try { favorites = new Map(JSON.parse(localStorage.getItem('go-read-books') || '[]')); } catch {}
 let selectedGenre = 'Все';
+let selectedForm = '';
 let collection = '';
 let lengthFilter = '';
 let formats = [];
@@ -123,12 +124,14 @@ function fileFormats(book) {
 function matchesFilters(book) {
   if (collection && !collections[collection](book)) return false;
   if (selectedGenre !== 'Все' && !bookGenres(book).includes(selectedGenre)) return false;
+  if (selectedForm && !book.forms.includes(selectedForm)) return false;
   if (lengthFilter && book.size !== lengthFilter) return false;
   return !formats.length || formats.some(format => fileFormats(book).includes(format));
 }
 
 const writers = new Map();
 for (const name of [...books.map(book => book.author), 'Антон Павлович Чехов',
+  'Герберт Уэллс', 'Александр Беляев', 'Жюль Верн', 'Эдгар Аллан По', 'Гюстав Эмар',
   'Лев Толстой', 'Иван Тургенев', 'Иван Бунин', 'Александр Куприн', 'Михаил Булгаков']) {
   const words = normalize(name).split(' ');
   const surname = words.pop();
@@ -155,8 +158,8 @@ function catalogEntry({title: page, categories = []}, writer) {
   let hash = 0;
   for (const char of normalize(page)) hash = (Math.imul(hash, 31) + char.codePointAt(0)) >>> 0;
   const style = books[hash % books.length];
-  return { page, title: parts[1], author: writers.get(key)?.author || author,
-    genre, tags, cover: style.cover, shelf: style.shelf };
+  return classifyBook({ page, categories: categoryNames, title: parts[1], author: writers.get(key)?.author || author,
+    genre, tags, cover: style.cover, shelf: style.shelf });
 }
 
 const orwell = {
@@ -206,9 +209,9 @@ const catalogBooks = [
     description: 'Путешественник попадает в 802701 год и узнаёт, почему жители будущего боятся темноты.' },
   { gutenberg: 36, title: 'Война миров', author: 'Герберт Уэллс', size: 'Средние', genre: 'Научная фантастика', tags: ['Романы'], cover: 'night', shelf: '#d6dae1',
     description: 'На юге Англии приземляется загадочный цилиндр. Вскоре на дорогах появляются марсианские треножники.' },
-  { gutenberg: 14474, title: 'История свечи', author: 'Майкл Фарадей', size: 'Средние', genre: 'Научно-популярная литература', cover: 'sand', shelf: '#ece1d0',
+  { gutenberg: 14474, forms: ['Лекции'], title: 'История свечи', author: 'Майкл Фарадей', size: 'Средние', genre: 'Научно-популярная литература', cover: 'sand', shelf: '#ece1d0',
     description: 'В шести лекциях Фарадей показывает, что пламя обычной свечи может рассказать о химии и физике.' },
-  { gutenberg: 1228, title: 'Происхождение видов', author: 'Чарльз Дарвин', size: 'Длинные', genre: 'Научно-популярная литература', cover: 'forest', shelf: '#dfe3d5',
+  { gutenberg: 1228, forms: ['Научные труды'], title: 'Происхождение видов', author: 'Чарльз Дарвин', size: 'Длинные', genre: 'Научно-популярная литература', cover: 'forest', shelf: '#dfe3d5',
     description: 'Дарвин объясняет естественный отбор на примерах из жизни растений и животных.' },
   { gutenberg: 2852, title: 'Собака Баскервилей', author: 'Артур Конан Дойл', size: 'Средние', genre: 'Детективы', tags: ['Повести'], cover: 'fog', shelf: '#dde5e7',
     description: 'Холмс и Ватсон расследуют загадочную смерть на болотах Девоншира.' },
@@ -219,6 +222,8 @@ const catalogBooks = [
   { gutenberg: 55, title: 'Удивительный волшебник из страны Оз', author: 'Лаймен Фрэнк Баум', size: 'Средние', genre: 'Фэнтези', tags: ['Сказки и фольклор', 'Приключения'], cover: 'sea', shelf: '#d6e2d7',
     description: 'Дороти и её друзья идут по дороге из жёлтого кирпича в Изумрудный город.' }
 ];
+catalogBooks.forEach(classifyBook);
+favorites.forEach(classifyBook);
 const originalBooks = [...catalogBooks];
 const pageSize = 24;
 let shown = pageSize;
@@ -239,9 +244,9 @@ function importWorks(rows) {
       book.size = row.words < 20000 ? 'Короткие' : row.words < 60000 ? 'Средние' : 'Длинные';
     }
     if (book.author === 'Дойль') book.author = 'Артур Конан Дойл';
-    if (book.title === 'Аэлита' && book.page.endsWith('(Толстой)')) {
-      book.author = 'Алексей Толстой';
-      book.tags.push('Научная фантастика');
+    if (book.page.endsWith('(Толстой)')) {
+      if (['Аэлита', 'Гиперболоид инженера Гарина', 'Золотой ключик, или Приключения Буратино'].includes(book.title)) book.author = 'Алексей Толстой';
+      if (book.title === 'Упырь') book.author = 'Алексей Константинович Толстой';
     }
     if (['Пушкин', 'Достоевский', 'Чехов', 'Лермонтов', 'Гоголь', 'Тургенев'].includes(book.author.split(' ').at(-1))) {
       book.tags.push('Классика');
@@ -351,17 +356,21 @@ async function searchLibrary(query, plan, controller) {
     const term = plan.title ?? query;
     if (!authorMatch && ![title, doc.title].some(t => wordsOf(t).includes(term))) continue;
     const style = books[Number(work.slice(2,-1)) % books.length];
-    rows.push({work, title, author: plan.orwellOnly ? orwell.author : author,
+    rows.push(classifyBook({work, title, author: plan.orwellOnly ? orwell.author : author,
       genre: tags[0] || 'Художественная литература', tags: tags.slice(1),
-      cover: style.cover, shelf: style.shelf, authorMatch});
+      cover: style.cover, shelf: style.shelf, authorMatch}));
   }
   const byAuthor = rows.some(row => row.authorMatch);
   library.push(...rows.filter(row => !byAuthor || row.authorMatch));
 }
 
+function bookByline(book) {
+  return [...new Set([book.author, book.genre, ...book.tags, ...book.forms])].filter(Boolean).join(' · ');
+}
+
 function showLibraryBook(book, title) {
   const info = element('div', 'info');
-  info.append(title, element('p', '', book.author + ' · ' + book.genre));
+  info.append(title, element('p', '', bookByline(book)));
   if (book.description) info.append(element('p', '', book.description));
   const actions = element('div', 'actions');
   function link(label, url) {
@@ -515,7 +524,7 @@ function normalize(value) {
 function showPoem(book, title) {
   const info = element('div', 'info');
   const actions = element('div', 'actions');
-  info.append(title, element('p', '', book.author + ' · Поэзия'));
+  info.append(title, element('p', '', bookByline(book)));
   const text = element('p', '', book.poem);
   text.style.whiteSpace = 'pre-line';
   const xml = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -568,7 +577,7 @@ function openDetails(book) {
     actions.append(download);
   }
   const info = element('div', 'info');
-  info.append(title, element('p', '', [book.author, book.genre].filter(Boolean).join(' · ')));
+  info.append(title, element('p', '', bookByline(book)));
   if (book.description) info.append(element('p', '', book.description));
   actions.append(markButton(book, true));
   info.append(actions, source);
@@ -672,7 +681,7 @@ function render() {
     statusLine.hidden = false;
     statusLine.textContent = 'Open Library временно недоступна. Повторите поиск позже.';
   }
-  const filtered = selectedGenre !== 'Все' || collection || lengthFilter || formats.length;
+  const filtered = selectedGenre !== 'Все' || selectedForm || collection || lengthFilter || formats.length;
   const home = !browsing && !filtered && !searching && !savedOnly;
   shelves.replaceChildren();
   browse.hidden = savedOnly || searching;
@@ -733,7 +742,10 @@ const extraGenre = addGenreButton(quickGenres, '');
 for (const genre of mainGenres.slice(1)) addGenreButton(quickGenres, genre);
 const preferences = document.querySelector('#preferences');
 const genreSelect = document.querySelector('#genre-select');
-const labels = ['Классика', ...literaryGenres.map(([label]) => label)];
+const formSelect = document.querySelector('#form-select');
+formSelect.add(new Option('Любая форма', ''));
+for (const form of literaryForms) formSelect.add(new Option(form, form));
+const labels = ['Классика', ...literaryGenres.map(([label]) => label).filter(label => !literaryForms.includes(label))];
 genreSelect.add(new Option('Все жанры', 'Все'));
 for (const genre of labels.sort((a, b) => a.localeCompare(b, 'ru'))) genreSelect.add(new Option(genre, genre));
 
@@ -772,6 +784,7 @@ function showAppliedFilters() {
     applied.append(button);
   }
   if (selectedGenre !== 'Все') chip(selectedGenre, () => { selectedGenre = 'Все'; });
+  if (selectedForm) chip(selectedForm, () => { selectedForm = ''; });
   if (collection) chip(collection, () => { collection = ''; });
   if (lengthFilter) chip(lengthFilter, () => { lengthFilter = ''; });
   for (const format of formats) chip(format, () => { formats = formats.filter(item => item !== format); });
@@ -780,6 +793,7 @@ function showAppliedFilters() {
 function clearFilters() {
   shown = pageSize;
   selectedGenre = 'Все';
+  selectedForm = '';
   collection = '';
   lengthFilter = '';
   formats = [];
@@ -788,40 +802,46 @@ function clearFilters() {
 
 function updateCounts() {
   const genre = genreSelect.value;
+  const form = formSelect.value;
   const size = preferences.elements.size.value;
   const group = preferences.elements.collection.value;
   const files = Array.from(preferences.elements.format).filter(input => input.checked).map(input => input.value);
-  const counts = {genre:new Map(), size:new Map(), collection:new Map(), format:new Map()};
+  const counts = {form:new Map(), genre:new Map(), size:new Map(), collection:new Map(), format:new Map()};
   function add(map, value) { map.set(value, (map.get(value) || 0) + 1); }
   let total = 0;
   // Each facet counts books matching every other facet.
   for (const book of candidates) {
     const genres = new Set(bookGenres(book));
     const types = fileFormats(book);
-    const g = genre === 'Все' || genres.has(genre);
-    const l = !size || size === book.size;
-    const c = !group || collections[group](book);
-    const f = !files.length || files.some(file => types.includes(file));
-    if (g && l && c && f) total++;
-    if (l && c && f) {
-      add(counts.genre, 'Все');
-      genres.forEach(value => add(counts.genre, value));
+    const genreMatch = genre === 'Все' || genres.has(genre);
+    const formMatch = !form || book.forms.includes(form);
+    const sizeMatch = !size || size === book.size;
+    const groupMatch = !group || collections[group](book);
+    const fileMatch = !files.length || files.some(file => types.includes(file));
+    const classificationMatch = genreMatch && formMatch;
+    if (sizeMatch && groupMatch && fileMatch) {
+      if (classificationMatch) total++;
+      if (formMatch) genres.forEach(value => add(counts.genre, value));
+      if (genreMatch) book.forms.forEach(value => add(counts.form, value));
     }
-    if (g && c && f) {
+    if (!classificationMatch) continue;
+    if (groupMatch && fileMatch) {
       add(counts.size, '');
       if (book.size) add(counts.size, book.size);
     }
-    if (g && l && f) {
+    if (sizeMatch && fileMatch) {
       add(counts.collection, '');
       for (const [name, test] of Object.entries(collections)) if (test(book)) add(counts.collection, name);
     }
-    if (g && l && c) types.forEach(type => add(counts.format, type));
+    if (sizeMatch && groupMatch) types.forEach(type => add(counts.format, type));
   }
-  const active = genre !== 'Все' || size || group || files.length || search.value.trim();
-  for (const option of genreSelect.options) {
-    const n = counts.genre.get(option.value) || 0;
-    option.textContent = option.value === 'Все' ? 'Все жанры' + (active ? ' · ' + n : '') : option.value + ' · ' + n;
-    option.disabled = !n && !option.selected && option.value !== 'Все';
+  const active = genre !== 'Все' || form || size || group || files.length || search.value.trim();
+  for (const [select, totals] of [[genreSelect, counts.genre], [formSelect, counts.form]]) {
+    for (const option of Array.from(select.options).slice(1)) {
+      const n = totals.get(option.value) || 0;
+      option.textContent = option.value + ' · ' + n;
+      option.disabled = !n && !option.selected;
+    }
   }
   for (const input of preferences.querySelectorAll('input')) {
     const n = counts[input.name].get(input.value) || 0;
@@ -839,6 +859,7 @@ function openCategories() {
   preferences.elements.collection.value = collection;
   preferences.elements.size.value = lengthFilter;
   genreSelect.value = selectedGenre;
+  formSelect.value = selectedForm;
   for (const input of preferences.elements.format) input.checked = formats.includes(input.value);
   updateCounts();
   categoryDialog.showModal();
@@ -852,6 +873,7 @@ preferences.onsubmit = event => {
   const data = new FormData(preferences);
   collection = data.get('collection');
   selectedGenre = data.get('genre');
+  selectedForm = data.get('literaryForm');
   lengthFilter = data.get('size');
   formats = data.getAll('format');
   categoryDialog.close();
@@ -894,7 +916,7 @@ document.querySelectorAll('.suggest button').forEach(button => {
   };
 });
 document.querySelector('#reset').addEventListener('click', () => {
-  if (selectedGenre !== 'Все' || collection || lengthFilter || formats.length) {
+  if (selectedGenre !== 'Все' || selectedForm || collection || lengthFilter || formats.length) {
     clearFilters();
     render();
     return;

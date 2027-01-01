@@ -80,7 +80,7 @@ body:has(#category-dialog[open]) { overflow: hidden; }
 #preferences fieldset { min-width: 0; padding: 0; border: 0; margin: 0; }
 #preferences legend, .genre-label { font-weight: 650; padding: 0; margin-bottom: 9px; }
 .genre-label { margin-bottom: -8px; }
-#genre-select { font: inherit; width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--outline); border-radius: 10px; background: var(--surface); color: inherit; }
+#preferences select { font: inherit; width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--outline); border-radius: 10px; background: var(--surface); color: inherit; }
 .choices, #applied { display: flex; flex-wrap: wrap; gap: 7px; }
 .choices label { cursor: pointer; position: relative; }
 .choices span, #applied button, #preferences button {

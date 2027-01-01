@@ -10,9 +10,10 @@
     } catch {}
   </script>
   <title>Go Read</title>
-  <link rel="stylesheet" href="styles.css?v=shelves">
-  <script defer src="genres.js"></script>
-  <script defer src="catalog.js?v=book-formats"></script>
+  <link rel="stylesheet" href="styles.css?v=forms">
+  <script defer src="genres.js?v=forms"></script>
+  <script defer src="classification.js?v=forms"></script>
+  <script defer src="catalog.js?v=forms"></script>
 </head>
 <body>
   <header class="top">
@@ -71,6 +72,8 @@
           </fieldset>
           <label class="genre-label" for="genre-select">Жанр</label>
           <select id="genre-select" name="genre"></select>
+          <label class="genre-label" for="form-select">Литературная форма</label>
+          <select id="form-select" name="literaryForm"></select>
           <fieldset>
             <legend>Объём</legend>
             <div id="length-options" class="choices"></div>
