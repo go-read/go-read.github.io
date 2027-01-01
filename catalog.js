@@ -236,7 +236,6 @@ function importWorks(rows) {
     });
     if (!book) continue;
     if (row.words > 0) {
-      book.words = row.words;
       book.size = row.words < 20000 ? 'Короткие' : row.words < 60000 ? 'Средние' : 'Длинные';
     }
     if (book.author === 'Дойль') book.author = 'Артур Конан Дойл';
@@ -598,14 +597,6 @@ let candidates = [];
 const shelves = document.querySelector('#shelves');
 const browse = document.querySelector('#browse');
 
-function readingTime(book) {
-  const words = book.words || book.poem?.split(/\s+/).length;
-  if (!words) return {'Короткие':'до 1 ч 40 мин', 'Средние':'1 ч 40 мин – 5 ч', 'Длинные':'от 5 ч'}[book.size];
-  const minutes = Math.ceil(words / 200);
-  const hours = Math.floor(minutes / 60);
-  return '≈ ' + [hours && hours + ' ч', minutes % 60 && minutes % 60 + ' мин'].filter(Boolean).join(' ');
-}
-
 function bookCard(book) {
   const article = element('article');
   const button = element('button', 'book');
@@ -622,7 +613,7 @@ function bookCard(book) {
   caption.append(element('strong', '', book.title), element('small', '', book.author));
   const meta = element('span', 'meta', book.genre || (book.work ? 'Open Library' : 'Викитека'));
   meta.append(element('span', '', 'Подробнее →'));
-  const metadata = [readingTime(book), ...fileFormats(book)].filter(Boolean).join(' · ');
+  const metadata = fileFormats(book).join(' · ');
   if (metadata) caption.append(element('span', 'file-info', metadata));
   caption.append(meta);
   button.append(visual, caption);
