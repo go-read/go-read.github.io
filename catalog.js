@@ -432,7 +432,6 @@ function showLibraryBook(book, title) {
     link('Скачать EPUB на английском', url + '.epub3.images');
     link('HTML на английском (ZIP)', 'https://www.gutenberg.org/cache/epub/' + book.gutenberg + '/pg' + book.gutenberg + '-h.zip');
     link('Project Gutenberg ↗', url);
-    link('Найти на Литрес', 'https://www.litres.ru/search/?q=' + encodeURIComponent(book.title + ' ' + book.author));
     actions.append(markButton(book, true));
     info.append(actions);
     bookDetails.replaceChildren(makeCover(book), info);
@@ -453,13 +452,9 @@ function showLibraryBook(book, title) {
     details.showModal();
     return;
   }
-  const russian = book.work === orwell.work;
-  if (russian) link('Открыть на Литрес', 'https://www.litres.ru/book/dzhordzh-oruell/1984-63756166/');
   link('Издания в Open Library', 'https://openlibrary.org/works/' + encodeURIComponent(book.work));
   actions.append(markButton(book, true));
-  info.append(actions, element('p', 'hint', russian
-    ? 'На Литрес есть русское издание. Для полного текста может потребоваться покупка или подписка.'
-    : 'В Open Library выберите издание и язык. Полный текст доступен не для всех изданий.'));
+  info.append(actions, element('p', 'hint', 'В Open Library выберите издание и язык. Полный текст доступен не для всех изданий.'));
   bookDetails.replaceChildren(makeCover(book), info);
   details.showModal();
 }
