@@ -1,5 +1,5 @@
 // Forms and genres are independent. Match translations by the original author.
-const literaryForms = ['Романы', 'Повести', 'Рассказы', 'Новеллы', 'Пьесы', 'Поэзия', 'Стихотворения', 'Баллады', 'Сонеты', 'Поэмы', 'Сказки', 'Басни', 'Былины', 'Легенды', 'Лекции', 'Научные труды'];
+const literaryForms = ['Романы', 'Повести', 'Рассказы', 'Новеллы', 'Пьесы', 'Поэзия', 'Стихотворения', 'Баллады', 'Сонеты', 'Поэмы', 'Сказки', 'Басни', 'Былины', 'Легенды', 'Лекции', 'Научные труды', 'Научно-популярные книги'];
 const titleGenres = new Map();
 function registerWorks(author, titles, ...genres) {
   for (const title of titles.split('|')) {
@@ -155,6 +155,9 @@ function classifyBook(book) {
   }
   const genres = [...labels].filter(label => !literaryForms.includes(label));
   book.forms = [...labels].filter(label => literaryForms.includes(label));
+  if (labels.has('Научно-популярная литература') && !book.forms.length) {
+    book.forms.push('Научно-популярные книги');
+  }
   book.genre = genres[0] || book.forms[0];
   book.tags = genres.slice(1);
   return book;

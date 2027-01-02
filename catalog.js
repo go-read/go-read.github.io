@@ -111,7 +111,7 @@ const sections = ['Проза', 'Поэзия', 'Драматургия', 'Ск�
 // Use one shelf per work, including works with several forms, such as novels in verse.
 function bookSection(book, labels) {
   if (labels.includes('Сказки и фольклор')) return 'Сказки и фольклор';
-  if (labels.includes('Научно-популярная литература')) return 'Научная литература';
+  if (labels.includes('Научно-популярная литература') || book.forms.includes('Научные труды')) return 'Научная литература';
   if (book.forms.includes('Пьесы')) return 'Драматургия';
   if (book.forms.includes('Поэзия')) return 'Поэзия';
   return 'Проза';
@@ -277,6 +277,8 @@ function importWorks(rows) {
       title: row.title, categories: row.categories.map(title => ({title}))
     });
     if (!book) continue;
+    if (row.author) book.author = row.author;
+    if (row.page) book.page = row.page;
     if (row.popularRank) book.popularRank = row.popularRank;
     if (row.size && !row.words) book.size = row.size;
     if (row.words > 0) {
