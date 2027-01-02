@@ -106,13 +106,25 @@ const librarySubjectFilter = librarySubjects.map(subject => 'subject:"' + subjec
 const nonLiterarySubjects = new Set(['nonfiction', 'non fiction', 'literary criticism',
   'history and criticism', 'study guides', 'textbooks']);
 
+const sections = ['Проза', 'Поэзия', 'Драматургия', 'Сказки и фольклор', 'Научная литература'];
+
+// Use one shelf per work, including works with several forms, such as novels in verse.
+function bookSection(book, labels) {
+  if (labels.includes('Сказки и фольклор')) return 'Сказки и фольклор';
+  if (labels.includes('Научно-популярная литература')) return 'Научная литература';
+  if (book.forms.includes('Пьесы')) return 'Драматургия';
+  if (book.forms.includes('Поэзия')) return 'Поэзия';
+  return 'Проза';
+}
+
 function bookGenres(book) {
   const genre = book.genre === 'Антиутопия' ? 'Антиутопии' : book.genre;
   const labels = [genre, ...(book.tags || [])];
   if (labels.some(label => ['Научная фантастика', 'Антиутопии', 'Фэнтези'].includes(label))) {
     labels.push('Фантастика');
   }
-  return labels;
+  const section = bookSection(book, labels);
+  return [...new Set([section, ...labels.filter(label => !literaryForms.includes(label))])];
 }
 
 function fileFormats(book) {
@@ -792,9 +804,18 @@ const genreSelect = document.querySelector('#genre-select');
 const formSelect = document.querySelector('#form-select');
 formSelect.add(new Option('Любая форма', ''));
 for (const form of literaryForms) formSelect.add(new Option(form, form));
-const labels = ['Классика', ...literaryGenres.map(([label]) => label).filter(label => !literaryForms.includes(label))];
-genreSelect.add(new Option('Все жанры', 'Все'));
-for (const genre of labels.sort((a, b) => a.localeCompare(b, 'ru'))) genreSelect.add(new Option(genre, genre));
+function addGenreGroup(name, values) {
+  const group = document.createElement('optgroup');
+  group.label = name;
+  for (const value of values) group.append(new Option(value, value));
+  genreSelect.append(group);
+}
+
+const labels = ['Классика', ...literaryGenres.map(([label]) => label)]
+  .filter(label => !literaryForms.includes(label) && !sections.includes(label));
+genreSelect.add(new Option('Все разделы и жанры', 'Все'));
+addGenreGroup('Разделы', sections);
+addGenreGroup('Жанры', labels.sort((a, b) => a.localeCompare(b, 'ru')));
 
 function addChoice(container, name, value, label, hint) {
   const option = element('label');
@@ -858,9 +879,9 @@ function updateCounts() {
   let total = 0;
   // Each facet counts books matching every other facet.
   for (const book of candidates) {
-    const genres = new Set(bookGenres(book));
+    const genres = bookGenres(book);
     const types = fileFormats(book);
-    const genreMatch = genre === 'Все' || genres.has(genre);
+    const genreMatch = genre === 'Все' || genres.includes(genre);
     const formMatch = !form || book.forms.includes(form);
     const sizeMatch = !size || size === book.size;
     const groupMatch = !group || collections[group](book);

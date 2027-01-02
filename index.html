@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="styles.css?v=forms">
   <script defer src="genres.js?v=forms"></script>
   <script defer src="classification.js?v=popular-ru"></script>
-  <script defer src="catalog.js?v=popular-ru"></script>
+  <script defer src="catalog.js?v=sections"></script>
 </head>
 <body>
   <header class="top">
@@ -70,8 +70,9 @@
             <legend>Подборки</legend>
             <div id="collection-options" class="choices"></div>
           </fieldset>
-          <label class="genre-label" for="genre-select">Жанр</label>
-          <select id="genre-select" name="genre"></select>
+          <label class="genre-label" for="genre-select">Раздел или жанр</label>
+          <select id="genre-select" name="genre" aria-describedby="genre-hint"></select>
+          <p class="hint" id="genre-hint">У каждой книги один раздел. Жанров может быть несколько.</p>
           <label class="genre-label" for="form-select">Литературная форма</label>
           <select id="form-select" name="literaryForm"></select>
           <fieldset>
